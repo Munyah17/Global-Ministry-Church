@@ -1,0 +1,102 @@
+import { deleteGiving, recordGiving } from "@/app/admin/actions";
+import { AdminGuard } from "@/components/admin/guard";
+import { AdminNav } from "@/components/admin/admin-nav";
+import { SupabaseNotice } from "@/components/admin/supabase-notice";
+import { formatDate } from "@/components/post-card";
+import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
+
+export default async function AdminGivingPage() {
+  return (
+    <AdminGuard>
+      <AdminNav />
+      <div className="container-site py-10">
+        <h1 className="font-display text-3xl font-bold text-navy-950">Giving records</h1>
+        <p className="mt-1 text-sm text-navy-700/75">
+          Record member giving — members see these in their portal.
+        </p>
+        {serviceConfigured() ? <GivingManager /> : <SupabaseNotice />}
+      </div>
+    </AdminGuard>
+  );
+}
+
+async function GivingManager() {
+  const sb = createServiceSupabase();
+  const [{ data: members }, { data: records }] = await Promise.all([
+    sb.from("profiles").select("id, full_name, email").order("full_name"),
+    sb.from("giving").select("*").order("given_at", { ascending: false }).limit(50),
+  ]);
+
+  const nameOf = new Map((members ?? []).map((m) => [m.id, m.full_name || m.email]));
+  const inputCls =
+    "w-full rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
+
+  return (
+    <div className="mt-8 grid gap-6 lg:grid-cols-[360px_1fr]">
+      <form action={recordGiving} className="card h-fit space-y-4 p-6">
+        <h2 className="font-display text-xl font-bold text-navy-950">Record a gift</h2>
+        <select name="member_id" required className={inputCls} defaultValue="">
+          <option value="" disabled>Select member…</option>
+          {(members ?? []).map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.full_name || m.email}
+            </option>
+          ))}
+        </select>
+        <div className="grid grid-cols-2 gap-3">
+          <input name="amount" type="number" min={0.01} step="0.01" required placeholder="Amount" className={inputCls} />
+          <input name="given_at" type="date" className={inputCls} />
+        </div>
+        <select name="method" className={inputCls} defaultValue="cash">
+          <option value="cash">Cash</option>
+          <option value="stripe">Card / Stripe</option>
+          <option value="paynow">Paynow</option>
+          <option value="bank">Bank transfer</option>
+        </select>
+        <input name="note" placeholder="Note (e.g. Tithe, Offering, Building fund)" className={inputCls} />
+        <button type="submit" className="btn-primary w-full">Record</button>
+      </form>
+
+      <div className="card overflow-x-auto">
+        <table className="w-full min-w-[620px] text-left text-sm">
+          <thead>
+            <tr className="border-b border-navy-100 bg-navy-50/60 text-xs uppercase tracking-wider text-navy-700">
+              <th className="px-5 py-3.5 font-semibold">Member</th>
+              <th className="px-5 py-3.5 font-semibold">Date</th>
+              <th className="px-5 py-3.5 font-semibold">Method</th>
+              <th className="px-5 py-3.5 font-semibold">Note</th>
+              <th className="px-5 py-3.5 text-right font-semibold">Amount</th>
+              <th className="px-5 py-3.5" />
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-navy-100">
+            {(records ?? []).map((g) => (
+              <tr key={g.id}>
+                <td className="px-5 py-3 font-medium text-navy-950">{nameOf.get(g.member_id) ?? "—"}</td>
+                <td className="px-5 py-3">{formatDate(g.given_at)}</td>
+                <td className="px-5 py-3 capitalize">{g.method}</td>
+                <td className="px-5 py-3 text-navy-700/80">{g.note || "—"}</td>
+                <td className="px-5 py-3 text-right font-semibold">${Number(g.amount).toFixed(2)}</td>
+                <td className="px-5 py-3 text-right">
+                  <form action={deleteGiving} className="inline">
+                    <input type="hidden" name="id" value={g.id} />
+                    <button type="submit" className="text-xs font-semibold text-red-600 hover:underline">
+                      Delete
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            ))}
+            {(records ?? []).length === 0 && (
+              <tr>
+                <td colSpan={6} className="px-5 py-10 text-center text-navy-700/70">
+                  No giving recorded yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

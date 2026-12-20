@@ -1,0 +1,64 @@
+import { createAnnouncement, deleteAnnouncement } from "@/app/admin/actions";
+import { AdminGuard } from "@/components/admin/guard";
+import { AdminNav } from "@/components/admin/admin-nav";
+import { SupabaseNotice } from "@/components/admin/supabase-notice";
+import { formatDate } from "@/components/post-card";
+import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
+
+export default async function AnnouncementsPage() {
+  return (
+    <AdminGuard>
+      <AdminNav />
+      <div className="container-site py-10">
+        <h1 className="font-display text-3xl font-bold text-navy-950">Announcements</h1>
+        <p className="mt-1 text-sm text-navy-700/75">
+          Shown to members in their portal dashboard.
+        </p>
+        {serviceConfigured() ? <AnnouncementsManager /> : <SupabaseNotice />}
+      </div>
+    </AdminGuard>
+  );
+}
+
+async function AnnouncementsManager() {
+  const sb = createServiceSupabase();
+  const { data: items } = await sb
+    .from("announcements")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  const inputCls =
+    "w-full rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
+
+  return (
+    <div className="mt-8 grid gap-6 lg:grid-cols-[360px_1fr]">
+      <form action={createAnnouncement} className="card h-fit space-y-4 p-6">
+        <h2 className="font-display text-xl font-bold text-navy-950">New announcement</h2>
+        <input name="title" required placeholder="Title" className={inputCls} />
+        <textarea name="body" rows={5} placeholder="Message to all members…" className={inputCls} />
+        <button type="submit" className="btn-primary w-full">Publish</button>
+      </form>
+
+      <div className="space-y-4">
+        {(items ?? []).length === 0 && (
+          <div className="card p-8 text-center text-sm text-navy-700/80">No announcements yet.</div>
+        )}
+        {(items ?? []).map((a) => (
+          <div key={a.id} className="card flex items-start justify-between gap-4 p-5">
+            <div>
+              <p className="font-semibold text-navy-950">{a.title}</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-navy-700/85">{a.body}</p>
+              <p className="mt-2 text-xs text-navy-700/55">{formatDate(a.created_at)}</p>
+            </div>
+            <form action={deleteAnnouncement}>
+              <input type="hidden" name="id" value={a.id} />
+              <button type="submit" className="text-xs font-semibold text-red-600 hover:underline">
+                Delete
+              </button>
+            </form>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

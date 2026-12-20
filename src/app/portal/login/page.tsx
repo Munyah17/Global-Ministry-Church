@@ -1,0 +1,123 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { LogoMark } from "@/components/icons";
+import { createBrowserSupabase, supabaseConfigured } from "@/lib/supabase-browser";
+
+export default function PortalLoginPage() {
+  const router = useRouter();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  if (!supabaseConfigured()) {
+    return (
+      <div className="container-site flex min-h-[50vh] items-center justify-center py-16">
+        <div className="card max-w-md p-8 text-center">
+          <h1 className="font-display text-2xl font-bold text-navy-950">Member Portal</h1>
+          <p className="mt-3 text-sm leading-relaxed text-navy-700/85">
+            The member portal isn&apos;t configured yet. Add your Supabase credentials to
+            `.env.local` (see `.env.example`) and run `supabase/schema.sql` to enable it.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setNotice("");
+    const fd = new FormData(e.currentTarget);
+    const email = String(fd.get("email") ?? "").trim();
+    const password = String(fd.get("password") ?? "");
+    const supabase = createBrowserSupabase();
+
+    if (mode === "signin") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+        return;
+      }
+    } else {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { full_name: String(fd.get("full_name") ?? "").trim() } },
+      });
+      if (error) {
+        setError(error.message);
+        setLoading(false);
+        return;
+      }
+      setNotice("Account created! If email confirmation is enabled, check your inbox first.");
+    }
+    router.push("/portal");
+    router.refresh();
+  }
+
+  const inputCls =
+    "w-full rounded-xl border border-navy-200 bg-navy-50/50 px-4 py-3 text-sm outline-none focus:border-gold-500 focus:bg-white focus:ring-2 focus:ring-gold-500/30";
+
+  return (
+    <div className="container-site flex min-h-[60vh] items-center justify-center py-16">
+      <form onSubmit={onSubmit} className="card w-full max-w-sm p-8">
+        <div className="text-center">
+          <span className="mx-auto inline-flex text-gold-600">
+            <LogoMark className="h-12 w-12" />
+          </span>
+          <h1 className="font-display mt-4 text-2xl font-bold text-navy-950">Member Portal</h1>
+          <p className="mt-1 text-sm text-navy-700/75">
+            {mode === "signin" ? "Sign in to your member account." : "Create your member account."}
+          </p>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-1 rounded-full bg-navy-50 p-1 text-sm font-semibold">
+          {(["signin", "signup"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMode(m)}
+              className={`rounded-full py-2 transition-colors ${
+                mode === m ? "bg-white shadow-sm text-navy-950" : "text-navy-600"
+              }`}
+            >
+              {m === "signin" ? "Sign In" : "Register"}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 space-y-4">
+          {mode === "signup" && (
+            <input name="full_name" required placeholder="Full name" className={inputCls} />
+          )}
+          <input name="email" type="email" required placeholder="Email address" autoComplete="email" className={inputCls} />
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={6}
+            placeholder="Password (min 6 characters)"
+            autoComplete={mode === "signin" ? "current-password" : "new-password"}
+            className={inputCls}
+          />
+        </div>
+
+        {error && (
+          <p className="mt-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">{error}</p>
+        )}
+        {notice && (
+          <p className="mt-4 rounded-xl bg-gold-100 px-4 py-2.5 text-sm font-medium text-navy-800">{notice}</p>
+        )}
+
+        <button type="submit" disabled={loading} className="btn-primary mt-5 w-full">
+          {loading ? "Please wait…" : mode === "signin" ? "Sign In" : "Create Account"}
+        </button>
+      </form>
+    </div>
+  );
+}
