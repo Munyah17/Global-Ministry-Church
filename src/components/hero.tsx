@@ -10,7 +10,6 @@ type Slide = {
   titleB: string;
   desc: string;
   cta1: { label: string; href: string };
-  cta2: { label: string; href: string };
   checks: string[];
 };
 
@@ -21,7 +20,6 @@ const SLIDES: Slide[] = [
     titleB: "Become who God called you.",
     desc: "Join a family of believers growing in faith, serving our community and sharing the hope of Jesus Christ.",
     cta1: { label: "Plan a visit", href: "/contact" },
-    cta2: { label: "Explore ministries", href: "/ministries" },
     checks: ["Sunday celebration", "Midweek prayer", "All-night vigil"],
   },
   {
@@ -29,8 +27,7 @@ const SLIDES: Slide[] = [
     titleA: "Cross into the new year",
     titleB: "in God's presence.",
     desc: "Worship, the Word, testimony and thanksgiving — crossover service on 31 December. Come expecting a fresh word.",
-    cta1: { label: "Save my seat", href: "/contact" },
-    cta2: { label: "All events", href: "/news" },
+    cta1: { label: "All events", href: "/news" },
     checks: ["31 Dec · 10:00 PM", "Main auditorium", "Free entry"],
   },
 ];
@@ -89,30 +86,24 @@ export function Hero() {
               }}
             />
 
-            <div className="relative flex min-h-[326px] flex-col justify-center px-6 py-11 text-white sm:min-h-[355px] sm:px-12">
+            <div className="relative flex min-h-[296px] flex-col justify-center px-6 py-9 text-white sm:min-h-[305px] min-[560px]:px-8 lg:px-12">
               <p key={`e-${index}`} className="text-[0.65rem] font-bold uppercase tracking-[0.28em] text-gold-300">
                 {slide.eyebrow}
               </p>
-              <h1 className="font-display mt-4 max-w-xl text-4xl font-extrabold leading-[1.05] sm:text-5xl lg:text-[3rem]">
-                {slide.titleA}
+              <h1 className="font-display mt-3 max-w-xl text-[clamp(1.3rem,3.3vw,2.6rem)] font-extrabold leading-[1.05]">
+                <span className="min-[560px]:whitespace-nowrap">{slide.titleA}</span>
                 <br />
-                <span className="text-gold-400">{slide.titleB}</span>
+                <span className="text-gold-400 min-[560px]:whitespace-nowrap">{slide.titleB}</span>
               </h1>
-              <p className="mt-5 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
+              <p className="mt-4 line-clamp-2 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
                 {slide.desc}
               </p>
-              <div className="mt-6 flex flex-wrap gap-3">
+              <div className="mt-5 flex flex-wrap gap-3">
                 <Link
                   href={slide.cta1.href}
                   className="btn-primary !rounded-xl"
                 >
                   {slide.cta1.label} <ArrowRightIcon className="h-4 w-4" />
-                </Link>
-                <Link
-                  href={slide.cta2.href}
-                  className="btn-ghost-light !rounded-xl !border-2"
-                >
-                  {slide.cta2.label}
                 </Link>
                 <Link
                   href="/donate"
@@ -121,7 +112,7 @@ export function Hero() {
                   <HeartIcon className="h-4 w-4" /> Donate
                 </Link>
               </div>
-              <div className="mt-7 flex flex-wrap gap-x-7 gap-y-2 text-xs font-medium text-white/75 sm:text-sm">
+              <div className="mt-5 flex flex-wrap gap-x-7 gap-y-2 text-xs font-medium text-white/75 sm:text-sm">
                 {slide.checks.map((c) => (
                   <span key={c} className="inline-flex items-center gap-2">
                     <span className="inline-flex h-4.5 w-4.5 items-center justify-center rounded-full bg-white/15">
