@@ -35,15 +35,18 @@ grant execute on function private.is_admin() to authenticated;
 
 alter table public.profiles enable row level security;
 
+drop policy if exists "profiles: read own or admin" on public.profiles;
 create policy "profiles: read own or admin"
   on public.profiles for select to authenticated
   using ((select auth.uid()) = id or private.is_admin());
 
+drop policy if exists "profiles: update own" on public.profiles;
 create policy "profiles: update own"
   on public.profiles for update to authenticated
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id and is_admin = false);
 
+drop policy if exists "profiles: admin update" on public.profiles;
 create policy "profiles: admin update"
   on public.profiles for update to authenticated
   using (private.is_admin())
@@ -79,14 +82,17 @@ create table if not exists public.announcements (
 
 alter table public.announcements enable row level security;
 
+drop policy if exists "announcements: members read" on public.announcements;
 create policy "announcements: members read"
   on public.announcements for select to authenticated
   using (true);
 
+drop policy if exists "announcements: admins write" on public.announcements;
 create policy "announcements: admins write"
   on public.announcements for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "announcements: admins delete" on public.announcements;
 create policy "announcements: admins delete"
   on public.announcements for delete to authenticated
   using (private.is_admin());
@@ -104,14 +110,17 @@ create table if not exists public.sermons (
 
 alter table public.sermons enable row level security;
 
+drop policy if exists "sermons: members read" on public.sermons;
 create policy "sermons: members read"
   on public.sermons for select to authenticated
   using (true);
 
+drop policy if exists "sermons: admins write" on public.sermons;
 create policy "sermons: admins write"
   on public.sermons for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "sermons: admins delete" on public.sermons;
 create policy "sermons: admins delete"
   on public.sermons for delete to authenticated
   using (private.is_admin());
@@ -129,14 +138,17 @@ create table if not exists public.giving (
 
 alter table public.giving enable row level security;
 
+drop policy if exists "giving: member reads own, admin reads all" on public.giving;
 create policy "giving: member reads own, admin reads all"
   on public.giving for select to authenticated
   using ((select auth.uid()) = member_id or private.is_admin());
 
+drop policy if exists "giving: admins insert" on public.giving;
 create policy "giving: admins insert"
   on public.giving for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "giving: admins delete" on public.giving;
 create policy "giving: admins delete"
   on public.giving for delete to authenticated
   using (private.is_admin());
@@ -153,14 +165,17 @@ create table if not exists public.pledges (
 
 alter table public.pledges enable row level security;
 
+drop policy if exists "pledges: member reads own, admin reads all" on public.pledges;
 create policy "pledges: member reads own, admin reads all"
   on public.pledges for select to authenticated
   using ((select auth.uid()) = member_id or private.is_admin());
 
+drop policy if exists "pledges: member creates own" on public.pledges;
 create policy "pledges: member creates own"
   on public.pledges for insert to authenticated
   with check ((select auth.uid()) = member_id);
 
+drop policy if exists "pledges: member cancels own open pledge" on public.pledges;
 create policy "pledges: member cancels own open pledge"
   on public.pledges for update to authenticated
   using ((select auth.uid()) = member_id and status = 'open')
@@ -177,14 +192,17 @@ create table if not exists public.ministry_signups (
 
 alter table public.ministry_signups enable row level security;
 
+drop policy if exists "signups: member reads own, admin reads all" on public.ministry_signups;
 create policy "signups: member reads own, admin reads all"
   on public.ministry_signups for select to authenticated
   using ((select auth.uid()) = member_id or private.is_admin());
 
+drop policy if exists "signups: member joins" on public.ministry_signups;
 create policy "signups: member joins"
   on public.ministry_signups for insert to authenticated
   with check ((select auth.uid()) = member_id);
 
+drop policy if exists "signups: member or admin removes" on public.ministry_signups;
 create policy "signups: member or admin removes"
   on public.ministry_signups for delete to authenticated
   using ((select auth.uid()) = member_id or private.is_admin());
@@ -262,19 +280,23 @@ create table if not exists public.events (
 
 alter table public.events enable row level security;
 
+drop policy if exists "events: public reads published, staff reads all" on public.events;
 create policy "events: public reads published, staff reads all"
   on public.events for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "events: staff write" on public.events;
 create policy "events: staff write"
   on public.events for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "events: staff update" on public.events;
 create policy "events: staff update"
   on public.events for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "events: staff delete" on public.events;
 create policy "events: staff delete"
   on public.events for delete to authenticated
   using (private.is_staff());
@@ -293,19 +315,23 @@ create table if not exists public.programmes (
 
 alter table public.programmes enable row level security;
 
+drop policy if exists "programmes: public reads published, staff reads all" on public.programmes;
 create policy "programmes: public reads published, staff reads all"
   on public.programmes for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "programmes: staff write" on public.programmes;
 create policy "programmes: staff write"
   on public.programmes for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "programmes: staff update" on public.programmes;
 create policy "programmes: staff update"
   on public.programmes for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "programmes: staff delete" on public.programmes;
 create policy "programmes: staff delete"
   on public.programmes for delete to authenticated
   using (private.is_staff());
@@ -323,19 +349,23 @@ create table if not exists public.media (
 
 alter table public.media enable row level security;
 
+drop policy if exists "media: public reads published, staff reads all" on public.media;
 create policy "media: public reads published, staff reads all"
   on public.media for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "media: staff write" on public.media;
 create policy "media: staff write"
   on public.media for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "media: staff update" on public.media;
 create policy "media: staff update"
   on public.media for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "media: staff delete" on public.media;
 create policy "media: staff delete"
   on public.media for delete to authenticated
   using (private.is_staff());
@@ -357,19 +387,23 @@ create table if not exists public.donations (
 
 alter table public.donations enable row level security;
 
+drop policy if exists "donations: admin reads" on public.donations;
 create policy "donations: admin reads"
   on public.donations for select to authenticated
   using (private.is_admin());
 
+drop policy if exists "donations: admin write" on public.donations;
 create policy "donations: admin write"
   on public.donations for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "donations: admin update" on public.donations;
 create policy "donations: admin update"
   on public.donations for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "donations: admin delete" on public.donations;
 create policy "donations: admin delete"
   on public.donations for delete to authenticated
   using (private.is_admin());
@@ -387,19 +421,23 @@ create table if not exists public.payment_methods (
 
 alter table public.payment_methods enable row level security;
 
+drop policy if exists "payment_methods: public reads enabled, admin reads all" on public.payment_methods;
 create policy "payment_methods: public reads enabled, admin reads all"
   on public.payment_methods for select to anon, authenticated
   using (enabled or private.is_admin());
 
+drop policy if exists "payment_methods: admin write" on public.payment_methods;
 create policy "payment_methods: admin write"
   on public.payment_methods for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "payment_methods: admin update" on public.payment_methods;
 create policy "payment_methods: admin update"
   on public.payment_methods for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "payment_methods: admin delete" on public.payment_methods;
 create policy "payment_methods: admin delete"
   on public.payment_methods for delete to authenticated
   using (private.is_admin());
@@ -414,30 +452,36 @@ create table if not exists public.site_settings (
 
 alter table public.site_settings enable row level security;
 
+drop policy if exists "site_settings: admin reads" on public.site_settings;
 create policy "site_settings: admin reads"
   on public.site_settings for select to authenticated
   using (private.is_admin());
 
+drop policy if exists "site_settings: admin write" on public.site_settings;
 create policy "site_settings: admin write"
   on public.site_settings for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "site_settings: admin update" on public.site_settings;
 create policy "site_settings: admin update"
   on public.site_settings for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "site_settings: admin delete" on public.site_settings;
 create policy "site_settings: admin delete"
   on public.site_settings for delete to authenticated
   using (private.is_admin());
 
 -- ---------- widen content writes to staff (was admin-only in v1) ----------
 drop policy if exists "announcements: admins write" on public.announcements;
+drop policy if exists "announcements: staff write" on public.announcements;
 create policy "announcements: staff write"
   on public.announcements for insert to authenticated
   with check (private.is_staff());
 
 drop policy if exists "sermons: admins write" on public.sermons;
+drop policy if exists "sermons: staff write" on public.sermons;
 create policy "sermons: staff write"
   on public.sermons for insert to authenticated
   with check (private.is_staff());
@@ -464,19 +508,23 @@ create table if not exists public.leaders (
 
 alter table public.leaders enable row level security;
 
+drop policy if exists "leaders: public reads published, staff reads all" on public.leaders;
 create policy "leaders: public reads published, staff reads all"
   on public.leaders for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "leaders: staff write" on public.leaders;
 create policy "leaders: staff write"
   on public.leaders for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "leaders: staff update" on public.leaders;
 create policy "leaders: staff update"
   on public.leaders for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "leaders: staff delete" on public.leaders;
 create policy "leaders: staff delete"
   on public.leaders for delete to authenticated
   using (private.is_staff());
@@ -495,19 +543,23 @@ create table if not exists public.devotions (
 
 alter table public.devotions enable row level security;
 
+drop policy if exists "devotions: public reads published, staff reads all" on public.devotions;
 create policy "devotions: public reads published, staff reads all"
   on public.devotions for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "devotions: staff write" on public.devotions;
 create policy "devotions: staff write"
   on public.devotions for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "devotions: staff update" on public.devotions;
 create policy "devotions: staff update"
   on public.devotions for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "devotions: staff delete" on public.devotions;
 create policy "devotions: staff delete"
   on public.devotions for delete to authenticated
   using (private.is_staff());
@@ -528,19 +580,23 @@ create table if not exists public.power_hours (
 
 alter table public.power_hours enable row level security;
 
+drop policy if exists "power_hours: public reads published, staff reads all" on public.power_hours;
 create policy "power_hours: public reads published, staff reads all"
   on public.power_hours for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "power_hours: staff write" on public.power_hours;
 create policy "power_hours: staff write"
   on public.power_hours for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "power_hours: staff update" on public.power_hours;
 create policy "power_hours: staff update"
   on public.power_hours for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "power_hours: staff delete" on public.power_hours;
 create policy "power_hours: staff delete"
   on public.power_hours for delete to authenticated
   using (private.is_staff());
@@ -557,19 +613,23 @@ create table if not exists public.prayer_points (
 
 alter table public.prayer_points enable row level security;
 
+drop policy if exists "prayer_points: public reads published, staff reads all" on public.prayer_points;
 create policy "prayer_points: public reads published, staff reads all"
   on public.prayer_points for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "prayer_points: staff write" on public.prayer_points;
 create policy "prayer_points: staff write"
   on public.prayer_points for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "prayer_points: staff update" on public.prayer_points;
 create policy "prayer_points: staff update"
   on public.prayer_points for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "prayer_points: staff delete" on public.prayer_points;
 create policy "prayer_points: staff delete"
   on public.prayer_points for delete to authenticated
   using (private.is_staff());
@@ -588,19 +648,23 @@ create table if not exists public.prayer_requests (
 
 alter table public.prayer_requests enable row level security;
 
+drop policy if exists "prayer_requests: anyone submits" on public.prayer_requests;
 create policy "prayer_requests: anyone submits"
   on public.prayer_requests for insert to anon, authenticated
   with check (true);
 
+drop policy if exists "prayer_requests: admin reads" on public.prayer_requests;
 create policy "prayer_requests: admin reads"
   on public.prayer_requests for select to authenticated
   using (private.is_admin());
 
+drop policy if exists "prayer_requests: admin update" on public.prayer_requests;
 create policy "prayer_requests: admin update"
   on public.prayer_requests for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "prayer_requests: admin delete" on public.prayer_requests;
 create policy "prayer_requests: admin delete"
   on public.prayer_requests for delete to authenticated
   using (private.is_admin());
@@ -624,19 +688,23 @@ create table if not exists public.school_programmes (
 
 alter table public.school_programmes enable row level security;
 
+drop policy if exists "school_programmes: public reads published, staff reads all" on public.school_programmes;
 create policy "school_programmes: public reads published, staff reads all"
   on public.school_programmes for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "school_programmes: staff write" on public.school_programmes;
 create policy "school_programmes: staff write"
   on public.school_programmes for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "school_programmes: staff update" on public.school_programmes;
 create policy "school_programmes: staff update"
   on public.school_programmes for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "school_programmes: staff delete" on public.school_programmes;
 create policy "school_programmes: staff delete"
   on public.school_programmes for delete to authenticated
   using (private.is_staff());
@@ -653,6 +721,7 @@ create table if not exists public.school_modules (
 
 alter table public.school_modules enable row level security;
 
+drop policy if exists "school_modules: public reads via published programme, staff reads all" on public.school_modules;
 create policy "school_modules: public reads via published programme, staff reads all"
   on public.school_modules for select to anon, authenticated
   using (
@@ -662,15 +731,18 @@ create policy "school_modules: public reads via published programme, staff reads
     )
   );
 
+drop policy if exists "school_modules: staff write" on public.school_modules;
 create policy "school_modules: staff write"
   on public.school_modules for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "school_modules: staff update" on public.school_modules;
 create policy "school_modules: staff update"
   on public.school_modules for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "school_modules: staff delete" on public.school_modules;
 create policy "school_modules: staff delete"
   on public.school_modules for delete to authenticated
   using (private.is_staff());
@@ -689,19 +761,23 @@ create table if not exists public.school_intakes (
 
 alter table public.school_intakes enable row level security;
 
+drop policy if exists "school_intakes: public reads" on public.school_intakes;
 create policy "school_intakes: public reads"
   on public.school_intakes for select to anon, authenticated
   using (true);
 
+drop policy if exists "school_intakes: staff write" on public.school_intakes;
 create policy "school_intakes: staff write"
   on public.school_intakes for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "school_intakes: staff update" on public.school_intakes;
 create policy "school_intakes: staff update"
   on public.school_intakes for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "school_intakes: staff delete" on public.school_intakes;
 create policy "school_intakes: staff delete"
   on public.school_intakes for delete to authenticated
   using (private.is_staff());
@@ -719,19 +795,23 @@ create table if not exists public.school_updates (
 
 alter table public.school_updates enable row level security;
 
+drop policy if exists "school_updates: public reads published, staff reads all" on public.school_updates;
 create policy "school_updates: public reads published, staff reads all"
   on public.school_updates for select to anon, authenticated
   using (published or private.is_staff());
 
+drop policy if exists "school_updates: staff write" on public.school_updates;
 create policy "school_updates: staff write"
   on public.school_updates for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "school_updates: staff update" on public.school_updates;
 create policy "school_updates: staff update"
   on public.school_updates for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "school_updates: staff delete" on public.school_updates;
 create policy "school_updates: staff delete"
   on public.school_updates for delete to authenticated
   using (private.is_staff());
@@ -758,19 +838,23 @@ create table if not exists public.school_applications (
 
 alter table public.school_applications enable row level security;
 
+drop policy if exists "school_applications: anyone applies" on public.school_applications;
 create policy "school_applications: anyone applies"
   on public.school_applications for insert to anon, authenticated
   with check (true);
 
+drop policy if exists "school_applications: applicant reads own, admin reads all" on public.school_applications;
 create policy "school_applications: applicant reads own, admin reads all"
   on public.school_applications for select to authenticated
   using ((select auth.uid()) = applicant_id or private.is_admin());
 
+drop policy if exists "school_applications: admin update" on public.school_applications;
 create policy "school_applications: admin update"
   on public.school_applications for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "school_applications: admin delete" on public.school_applications;
 create policy "school_applications: admin delete"
   on public.school_applications for delete to authenticated
   using (private.is_admin());
@@ -791,19 +875,23 @@ create table if not exists public.school_students (
 
 alter table public.school_students enable row level security;
 
+drop policy if exists "school_students: student reads own, admin reads all" on public.school_students;
 create policy "school_students: student reads own, admin reads all"
   on public.school_students for select to authenticated
   using ((select auth.uid()) = user_id or private.is_admin());
 
+drop policy if exists "school_students: admin write" on public.school_students;
 create policy "school_students: admin write"
   on public.school_students for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "school_students: admin update" on public.school_students;
 create policy "school_students: admin update"
   on public.school_students for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "school_students: admin delete" on public.school_students;
 create policy "school_students: admin delete"
   on public.school_students for delete to authenticated
   using (private.is_admin());
@@ -823,19 +911,23 @@ create table if not exists public.school_materials (
 
 alter table public.school_materials enable row level security;
 
+drop policy if exists "school_materials: members read published, staff reads all" on public.school_materials;
 create policy "school_materials: members read published, staff reads all"
   on public.school_materials for select to authenticated
   using (published or private.is_staff());
 
+drop policy if exists "school_materials: staff write" on public.school_materials;
 create policy "school_materials: staff write"
   on public.school_materials for insert to authenticated
   with check (private.is_staff());
 
+drop policy if exists "school_materials: staff update" on public.school_materials;
 create policy "school_materials: staff update"
   on public.school_materials for update to authenticated
   using (private.is_staff())
   with check (private.is_staff());
 
+drop policy if exists "school_materials: staff delete" on public.school_materials;
 create policy "school_materials: staff delete"
   on public.school_materials for delete to authenticated
   using (private.is_staff());
@@ -855,6 +947,7 @@ create table if not exists public.school_results (
 
 alter table public.school_results enable row level security;
 
+drop policy if exists "school_results: student reads own released, admin reads all" on public.school_results;
 create policy "school_results: student reads own released, admin reads all"
   on public.school_results for select to authenticated
   using (
@@ -866,15 +959,18 @@ create policy "school_results: student reads own released, admin reads all"
     )
   );
 
+drop policy if exists "school_results: admin write" on public.school_results;
 create policy "school_results: admin write"
   on public.school_results for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "school_results: admin update" on public.school_results;
 create policy "school_results: admin update"
   on public.school_results for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "school_results: admin delete" on public.school_results;
 create policy "school_results: admin delete"
   on public.school_results for delete to authenticated
   using (private.is_admin());
@@ -891,6 +987,7 @@ create table if not exists public.school_awards (
 
 alter table public.school_awards enable row level security;
 
+drop policy if exists "school_awards: student reads own, admin reads all" on public.school_awards;
 create policy "school_awards: student reads own, admin reads all"
   on public.school_awards for select to authenticated
   using (
@@ -900,10 +997,12 @@ create policy "school_awards: student reads own, admin reads all"
     )
   );
 
+drop policy if exists "school_awards: admin write" on public.school_awards;
 create policy "school_awards: admin write"
   on public.school_awards for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "school_awards: admin delete" on public.school_awards;
 create policy "school_awards: admin delete"
   on public.school_awards for delete to authenticated
   using (private.is_admin());
@@ -924,6 +1023,7 @@ create table if not exists public.school_fees (
 
 alter table public.school_fees enable row level security;
 
+drop policy if exists "school_fees: student reads own, admin reads all" on public.school_fees;
 create policy "school_fees: student reads own, admin reads all"
   on public.school_fees for select to authenticated
   using (
@@ -933,6 +1033,7 @@ create policy "school_fees: student reads own, admin reads all"
     )
   );
 
+drop policy if exists "school_fees: student logs own pending payment" on public.school_fees;
 create policy "school_fees: student logs own pending payment"
   on public.school_fees for insert to authenticated
   with check (
@@ -942,15 +1043,18 @@ create policy "school_fees: student logs own pending payment"
     )
   );
 
+drop policy if exists "school_fees: admin write" on public.school_fees;
 create policy "school_fees: admin write"
   on public.school_fees for insert to authenticated
   with check (private.is_admin());
 
+drop policy if exists "school_fees: admin update" on public.school_fees;
 create policy "school_fees: admin update"
   on public.school_fees for update to authenticated
   using (private.is_admin())
   with check (private.is_admin());
 
+drop policy if exists "school_fees: admin delete" on public.school_fees;
 create policy "school_fees: admin delete"
   on public.school_fees for delete to authenticated
   using (private.is_admin());

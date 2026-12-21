@@ -25,6 +25,7 @@ import {
   MenuIcon,
   MicIcon,
   MobileIcon,
+  ShieldIcon,
   StarIcon,
   UsersIcon,
 } from "../icons";
@@ -149,6 +150,16 @@ const links: NavEntry[] = [
       { href: "/admin/members?role=member", label: "Members" },
       { href: "/admin/members?role=editor", label: "Editors" },
       { href: "/admin/members?role=admin", label: "Admins" },
+    ],
+  },
+  {
+    label: "Staff", min: "admin", icon: ShieldIcon,
+    children: [
+      { href: "/admin/staff", label: "All staff" },
+      { href: "/admin/staff?role=admin", label: "Admins" },
+      { href: "/admin/staff?role=editor", label: "Editors" },
+      { href: "/admin/staff?status=suspended", label: "Suspended" },
+      { href: "/admin/staff#new", label: "Add staff" },
     ],
   },
   {

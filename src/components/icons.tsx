@@ -321,6 +321,33 @@ export function GearIcon(p: IconProps) {
   );
 }
 
+export function ShieldIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <path d="M12 3 4.5 6v5.2c0 4.6 3.2 8.3 7.5 9.8 4.3-1.5 7.5-5.2 7.5-9.8V6L12 3Z" strokeLinejoin="round" />
+      <path d="m9 11.8 2.1 2.1 3.9-4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function KeyIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <circle cx="8.5" cy="8.5" r="4" />
+      <path d="M11.5 11.5 20 20m-3.2-3.2 2.4-2.4M14.5 14.5l2-2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function BanIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m6 6 12 12" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const ministryPaths: Record<string, React.ReactNode> = {
   music: (
     <>

@@ -47,7 +47,7 @@ const SIDE_CARDS = [
     eyebrow: "Partner with us",
     titleA: "Give &",
     titleB: "support.",
-    desc: "Tithes, offerings & donations — secure online giving.",
+    desc: "Secure tithes, offerings & donations.",
     cta: { label: "Give now", href: "/donate" },
     overlay:
       "linear-gradient(150deg, rgba(12,21,38,0.9) 10%, rgba(51,66,96,0.5) 60%, rgba(12,21,38,0.3))",
@@ -68,7 +68,7 @@ export function Hero() {
 
   return (
     <section className="bg-cream">
-      <div className="w-full px-4 pt-4 sm:px-6 sm:pt-6">
+      <div className="container-site pt-4 sm:pt-6">
         <div className="grid gap-4 min-[560px]:grid-cols-3">
           {/* ── Main hero (2/3) ── */}
           <div className="relative overflow-hidden rounded-2xl min-[560px]:col-span-2">
@@ -86,14 +86,12 @@ export function Hero() {
               }}
             />
 
-            <div className="relative flex min-h-[296px] flex-col justify-center px-6 py-9 text-white sm:min-h-[305px] min-[560px]:px-8 lg:px-12">
+            <div className="relative flex min-h-[240px] flex-col justify-center px-6 py-7 text-white sm:min-h-[250px] min-[560px]:px-8 lg:px-12">
               <p key={`e-${index}`} className="text-[0.65rem] font-bold uppercase tracking-[0.28em] text-gold-300">
                 {slide.eyebrow}
               </p>
               <h1 className="font-display mt-3 max-w-xl text-[clamp(1.3rem,3.3vw,2.6rem)] font-extrabold leading-[1.15]">
-                <span className="min-[560px]:whitespace-nowrap">{slide.titleA}</span>
-                <br />
-                <span className="text-gold-400 min-[560px]:whitespace-nowrap">{slide.titleB}</span>
+                {slide.titleA} <span className="text-gold-400">{slide.titleB}</span>
               </h1>
               <p className="mt-4 line-clamp-2 max-w-md text-sm leading-relaxed text-white/80 sm:text-base">
                 {slide.desc}

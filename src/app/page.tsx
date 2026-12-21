@@ -31,7 +31,7 @@ export default async function Home() {
               <span className="ml-2 not-italic text-sm font-semibold uppercase tracking-widest text-gold-600">Psalm 122:1</span>
             </p>
           </div>
-          <div className="grid gap-6 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
           {serviceTimes.map((s) => (
             <div key={s.name} className="flex items-start gap-3">
               <span className="mt-0.5 text-gold-600">
@@ -103,19 +103,19 @@ export default async function Home() {
       </section>
 
       {/* Pillars of our faith */}
-      <section className="bg-navy-950 text-white">
+      <section>
         <div className="container-site py-16 sm:py-24">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow !text-gold-400">Arise · Grow · Advance</p>
-            <h2 className="font-display mt-3 text-3xl font-bold sm:text-4xl">
+            <p className="eyebrow">Arise · Grow · Advance</p>
+            <h2 className="font-display mt-3 text-3xl font-bold text-navy-950 sm:text-4xl">
               Built on the Rock.
             </h2>
-            <p className="mt-4 text-white/70">
+            <p className="mt-4 text-navy-800/80">
               “Everyone who hears these words of mine and puts them into practice is like a wise
               man who built his house on the rock.” — Matthew 7:24
             </p>
           </div>
-          <div className="mt-12 grid gap-6 sm:grid-cols-3 lg:gap-10">
+          <div className="mt-12 grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-8">
             {[
               {
                 icon: <MinistryIcon name="prayer" />,
@@ -130,6 +130,12 @@ export default async function Home() {
                 verse: "Ephesians 4:11",
               },
               {
+                icon: <HeartIcon className="h-7 w-7" />,
+                title: "Healing",
+                desc: "Prayer for the sick and the bound — after the Lord who said “Talitha cumi”, little girl, arise.",
+                verse: "Mark 5:41",
+              },
+              {
                 icon: <MinistryIcon name="outreach" />,
                 title: "Sending",
                 desc: "Believers equipped for the marketplace and for ministry, under mentorship rather than left to work it out alone.",
@@ -138,14 +144,14 @@ export default async function Home() {
             ].map((p) => (
               <div
                 key={p.title}
-                className="rounded-2xl bg-white/5 p-6 ring-1 ring-white/10 transition-colors hover:bg-white/10"
+                className="card p-6"
               >
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gold-500/15 text-gold-400">
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gold-100 text-gold-600">
                   {p.icon}
                 </span>
-                <h3 className="font-display mt-4 text-lg font-bold">{p.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/70">{p.desc}</p>
-                <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gold-400">
+                <h3 className="font-display mt-4 text-lg font-bold text-navy-950">{p.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-navy-700/75">{p.desc}</p>
+                <p className="mt-3 text-xs font-bold uppercase tracking-widest text-gold-600">
                   {p.verse}
                 </p>
               </div>
@@ -293,26 +299,18 @@ export default async function Home() {
       </section>
 
       {/* Giving CTA */}
-      <section className="relative overflow-hidden bg-navy-950 text-white">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            background:
-              "radial-gradient(50% 80% at 20% 20%, rgba(201,162,39,0.35), transparent)",
-          }}
-        />
-        <div className="container-site relative flex flex-col items-start gap-6 py-16 sm:flex-row sm:items-center sm:justify-between sm:py-20">
+      <section className="border-t border-navy-950/10 bg-gold-100">
+        <div className="container-site flex flex-col items-start gap-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:py-12">
           <div className="max-w-xl">
-            <p className="eyebrow !text-gold-400">Partner with us</p>
-            <h2 className="font-display mt-3 text-3xl font-bold sm:text-4xl">
+            <p className="eyebrow !text-gold-700">Partner with us</p>
+            <h2 className="font-display mt-2 text-2xl font-bold text-navy-950 sm:text-3xl">
               Your giving fuels the mission.
             </h2>
-            <p className="mt-3 text-white/75">
+            <p className="mt-2 text-sm text-navy-800/80">
               Tithes, offerings and donations help us serve our city and spread the Gospel.
               Give securely online in just a moment.
             </p>
-            <p className="font-display mt-4 text-sm font-medium italic text-gold-300">
+            <p className="font-display mt-3 text-xs font-medium italic text-gold-700">
               “God loves a cheerful giver.” — 2 Corinthians 9:7
             </p>
           </div>

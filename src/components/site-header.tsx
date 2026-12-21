@@ -13,6 +13,9 @@ export function SiteHeader() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  const primaryNav = site.nav.slice(0, 4);
+  const moreNav = [...site.nav.slice(4), ...site.navGrow];
+
   return (
     <header className="sticky top-0 z-50 border-b border-navy-950/10 bg-cream/90 backdrop-blur-md">
       <div className="container-site flex h-16 items-center justify-between sm:h-20">
@@ -23,18 +26,18 @@ export function SiteHeader() {
             alt="Talitha Cumi Global Ministries"
             className="h-10 w-10 rounded-full object-cover ring-1 ring-navy-950/10 sm:h-12 sm:w-12"
           />
-          <span className="leading-tight">
-            <span className="font-wordmark block whitespace-nowrap text-sm font-semibold tracking-wide text-navy-950 min-[420px]:text-base sm:text-lg">
+          <span className="hidden leading-tight lg:block">
+            <span className="font-wordmark block whitespace-nowrap text-sm font-semibold tracking-wide text-navy-950 sm:text-lg">
               Talitha Cumi
             </span>
-            <span className="hidden text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-gold-600 min-[420px]:block">
+            <span className="text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-gold-600">
               Global Ministries
             </span>
           </span>
         </Link>
 
         <nav className="ml-auto hidden items-center gap-5 lg:flex" aria-label="Primary">
-          {site.nav.map((item) => (
+          {primaryNav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -51,19 +54,19 @@ export function SiteHeader() {
             <button
               type="button"
               className={`relative flex items-center gap-1 py-2 text-sm font-semibold transition-colors ${
-                site.navGrow.some((i) => isActive(i.href))
+                moreNav.some((i) => isActive(i.href))
                   ? "text-gold-700"
                   : "text-navy-800 hover:text-gold-700"
               }`}
             >
-              Grow
+              More
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-3 w-3 transition-transform group-hover:rotate-180" aria-hidden="true">
                 <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>
             <div className="invisible absolute right-0 top-full w-52 pt-1 opacity-0 transition-all group-hover:visible group-hover:opacity-100">
               <div className="card space-y-1 p-2 shadow-lg">
-                {site.navGrow.map((item) => (
+                {moreNav.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -81,7 +84,7 @@ export function SiteHeader() {
           </div>
           <Link
             href="/donate"
-            className="btn-primary !rounded-xl !px-7 !py-3 !text-base"
+            className="btn-primary !rounded-xl !px-6 !py-2.5"
           >
             Give
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-4 w-4" aria-hidden="true">

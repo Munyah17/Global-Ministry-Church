@@ -8,12 +8,37 @@ import { imapConfigured, smtpConfigured } from "@/lib/mail";
 import { getPosts } from "@/lib/posts";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 import type { AdminRole } from "@/lib/auth";
+import {
+  BankIcon,
+  BellIcon,
+  BibleIcon,
+  BoltIcon,
+  CalendarIcon,
+  CapIcon,
+  CardIcon,
+  ClockIcon,
+  DocIcon,
+  GearIcon,
+  GridIcon,
+  HeartIcon,
+  ImageIcon,
+  InboxIcon,
+  MailIcon,
+  MicIcon,
+  MobileIcon,
+  ShieldIcon,
+  StarIcon,
+  UsersIcon,
+} from "@/components/icons";
+
+type Icon = (p: { className?: string }) => React.ReactNode;
 
 type Card = {
   href: string;
   label: string;
   desc: string;
   min: AdminRole;
+  icon: Icon;
   stat?: string;
 };
 
@@ -22,29 +47,49 @@ export default async function AdminDashboard() {
   return (
     <AdminGuard>
       <AdminNav role={role} />
-      <div className="container-site py-10">
-        <h1 className="font-display text-3xl font-bold text-navy-950">Dashboard</h1>
-        <p className="mt-1 text-sm text-navy-700/75">
-          Manage site content, members, giving and communication.
-        </p>
+      <div className="container-site py-8 sm:py-10">
         {serviceConfigured() ? <Stats role={role} /> : <LocalStats role={role} />}
       </div>
     </AdminGuard>
   );
 }
 
+const NAVY_CHIP = "bg-navy-100 text-navy-600";
+const GOLD_CHIP = "bg-gold-200/70 text-gold-700";
+
 function CardGrid({ cards }: { cards: Card[] }) {
   return (
-    <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {cards.map((c) => (
-        <Link key={c.href} href={c.href} className="card p-6 transition-shadow hover:shadow-md">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="eyebrow">{c.label}</p>
-            {c.stat && <p className="font-display text-2xl font-bold text-gold-600">{c.stat}</p>}
-          </div>
-          <p className="mt-2 font-semibold text-navy-950">{c.desc}</p>
-        </Link>
-      ))}
+    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((c) => {
+        const Icon = c.icon;
+        return (
+          <Link
+            key={c.href}
+            href={c.href}
+            className="card group relative overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+          >
+            <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300 opacity-0 transition-opacity group-hover:opacity-100" />
+            <div className="flex items-start justify-between gap-3">
+              <span className={`flex h-11 w-11 items-center justify-center rounded-xl ${NAVY_CHIP}`}>
+                <Icon className="h-5 w-5" />
+              </span>
+              {c.stat && (
+                <p className="font-display text-2xl font-bold text-gold-600">{c.stat}</p>
+              )}
+            </div>
+            <p className="mt-4 text-xs font-bold uppercase tracking-[0.2em] text-gold-600">
+              {c.label}
+            </p>
+            <p className="mt-1 font-semibold text-navy-950">{c.desc}</p>
+            <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-navy-500 opacity-0 transition-opacity group-hover:opacity-100">
+              Open
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="h-3 w-3" aria-hidden="true">
+                <path d="M5 12h14m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -88,7 +133,7 @@ async function rows<T extends Row>(
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 function timeAgo(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
+  const diff = new Date().getTime() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60000);
   if (mins < 60) return `${Math.max(mins, 1)}m ago`;
   const hrs = Math.floor(mins / 60);
@@ -100,41 +145,49 @@ function timeAgo(iso: string) {
 
 /* ---------- charts (plain SVG/divs — no dependency) ---------- */
 
+const DONUT_COLORS = ["text-navy-700", "text-gold-500", "text-navy-400", "text-gold-300", "text-navy-200"];
+
 function DonutChart({ segments }: { segments: { label: string; value: number }[] }) {
-  const colors = ["text-navy-950", "text-gold-500", "text-navy-400", "text-gold-300", "text-navy-200"];
   const total = segments.reduce((s, x) => s + x.value, 0);
   const R = 40;
   const C = 2 * Math.PI * R;
   let acc = 0;
   return (
-    <div className="flex flex-wrap items-center gap-6">
-      <svg viewBox="0 0 100 100" className="h-36 w-36 -rotate-90">
-        <circle cx="50" cy="50" r={R} fill="none" strokeWidth="15" className="text-navy-100" stroke="currentColor" />
-        {total > 0 &&
-          segments.map((s, i) => {
-            const frac = s.value / total;
-            const el = (
-              <circle
-                key={s.label}
-                cx="50"
-                cy="50"
-                r={R}
-                fill="none"
-                strokeWidth="15"
-                stroke="currentColor"
-                className={colors[i % colors.length]}
-                strokeDasharray={`${Math.max(frac * C - 1.2, 0.1)} ${C}`}
-                strokeDashoffset={-acc * C}
-              />
-            );
-            acc += frac;
-            return el;
-          })}
-      </svg>
-      <ul className="space-y-2 text-sm">
+    <div className="flex flex-wrap items-center gap-8">
+      <div className="relative h-40 w-40">
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90">
+          <circle cx="50" cy="50" r={R} fill="none" strokeWidth="14" className="text-navy-100" stroke="currentColor" />
+          {total > 0 &&
+            segments.map((s, i) => {
+              const frac = s.value / total;
+              const el = (
+                <circle
+                  key={s.label}
+                  cx="50"
+                  cy="50"
+                  r={R}
+                  fill="none"
+                  strokeWidth="14"
+                  stroke="currentColor"
+                  strokeLinecap="butt"
+                  className={DONUT_COLORS[i % DONUT_COLORS.length]}
+                  strokeDasharray={`${Math.max(frac * C - 1.2, 0.1)} ${C}`}
+                  strokeDashoffset={-acc * C}
+                />
+              );
+              acc += frac;
+              return el;
+            })}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <p className="font-display text-2xl font-bold text-navy-950">${total.toFixed(0)}</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-navy-600">Received</p>
+        </div>
+      </div>
+      <ul className="space-y-2.5 text-sm">
         {segments.map((s, i) => (
           <li key={s.label} className="flex items-center gap-2.5">
-            <span className={`h-2.5 w-2.5 rounded-sm bg-current ${colors[i % colors.length]}`} />
+            <span className={`h-3 w-3 rounded-md bg-current ${DONUT_COLORS[i % DONUT_COLORS.length]}`} />
             <span className="capitalize text-navy-800">{s.label}</span>
             <span className="font-semibold text-navy-950">
               ${s.value.toFixed(0)} · {total ? Math.round((s.value / total) * 100) : 0}%
@@ -149,27 +202,93 @@ function DonutChart({ segments }: { segments: { label: string; value: number }[]
 
 function BarChart({ data }: { data: { label: string; value: number }[] }) {
   const max = Math.max(...data.map((d) => d.value), 1);
+  const peak = Math.max(...data.map((d) => d.value));
   return (
-    <div className="flex h-44 items-end gap-3">
-      {data.map((d) => (
-        <div key={d.label} className="flex h-full flex-1 flex-col justify-end gap-1.5">
-          <p className="text-center text-[10px] font-semibold text-navy-700/75">
-            {d.value > 0 ? `$${d.value.toFixed(0)}` : ""}
-          </p>
-          <div
-            className={`w-full rounded-t-lg ${d.value > 0 ? "bg-gold-500" : "bg-navy-100"}`}
-            style={{ height: `${Math.max((d.value / max) * 110, 3)}px` }}
-          />
-          <p className="text-center text-[10px] font-medium uppercase tracking-wider text-navy-700/60">
-            {d.label}
-          </p>
-        </div>
-      ))}
+    <div>
+      <div className="flex h-44 items-end gap-3">
+        {data.map((d) => (
+          <div key={d.label} className="group flex h-full flex-1 flex-col justify-end gap-1.5">
+            <p className="text-center text-[10px] font-semibold text-navy-700/75">
+              {d.value > 0 ? `$${d.value.toFixed(0)}` : ""}
+            </p>
+            <div
+              className={`w-full rounded-t-lg transition-all group-hover:brightness-110 ${
+                d.value > 0
+                  ? d.value === peak
+                    ? "bg-gradient-to-t from-gold-600 to-gold-400"
+                    : "bg-gradient-to-t from-navy-700 to-navy-400"
+                  : "bg-navy-100"
+              }`}
+              style={{ height: `${Math.max((d.value / max) * 110, 3)}px` }}
+            />
+            <p className="text-center text-[10px] font-medium uppercase tracking-wider text-navy-700/60">
+              {d.label}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-navy-600">
+        <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-gradient-to-t from-gold-600 to-gold-400 align-middle" />
+        Peak month · navy bars show regular months
+      </p>
     </div>
   );
 }
 
 /* ---------- dashboard ---------- */
+
+function Hero({ role }: { role: AdminRole }) {
+  const h = new Date().getHours();
+  const greeting = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  const date = new Date().toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const isAdmin = roleAtLeast(role, "admin");
+  const actions: { href: string; label: string; icon: Icon }[] = [
+    { href: "/admin/posts/new", label: "New post", icon: DocIcon },
+    { href: "/admin/events#new", label: "New event", icon: CalendarIcon },
+    { href: "/admin/devotions#new", label: "New devotion", icon: BibleIcon },
+    ...(isAdmin ? [{ href: "/admin/mail#compose", label: "Compose mail", icon: MailIcon }] : []),
+  ];
+  return (
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-600 via-navy-800 to-navy-950 p-7 text-white sm:p-9">
+      <div aria-hidden className="absolute -right-20 -top-28 h-80 w-80 rounded-full bg-gold-500/25 blur-3xl" />
+      <div aria-hidden className="absolute -bottom-36 left-1/4 h-72 w-72 rounded-full bg-navy-400/25 blur-3xl" />
+      <div aria-hidden className="absolute -bottom-16 -right-8 h-56 w-56 rounded-full bg-gold-400/10 blur-2xl" />
+      <div className="relative">
+        <p className="text-xs font-bold uppercase tracking-[0.25em] text-gold-300">{date}</p>
+        <h1 className="font-display mt-2 text-2xl font-bold sm:text-3xl">
+          {greeting},{" "}
+          <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
+            {role === "super_admin" ? "Super Admin" : role === "admin" ? "Admin" : "Editor"}
+          </span>
+        </h1>
+        <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/70">
+          Here&apos;s what&apos;s happening across Talitha Cumi Global Ministries — content,
+          members, giving and communication at a glance.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-2.5">
+          {actions.map((a) => {
+            const Icon = a.icon;
+            return (
+              <Link
+                key={a.href}
+                href={a.href}
+                className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-xs font-semibold text-white ring-1 ring-white/15 backdrop-blur transition-colors hover:bg-gold-500 hover:text-navy-950 hover:ring-gold-500"
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {a.label}
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 async function Stats({ role }: { role: AdminRole }) {
   const isAdmin = roleAtLeast(role, "admin");
@@ -239,36 +358,48 @@ async function Stats({ role }: { role: AdminRole }) {
 
   // Notifications — items needing action
   const notices = [
-    isAdmin && newPrayers > 0 && { n: newPrayers, label: "new prayer request" + (newPrayers > 1 ? "s" : ""), href: "/admin/healing" },
-    isAdmin && pendingDonations > 0 && { n: pendingDonations, label: "transfer" + (pendingDonations > 1 ? "s" : "") + " awaiting verification", href: "/admin/donations" },
-    openApps > 0 && { n: openApps, label: "school application" + (openApps > 1 ? "s" : "") + " awaiting decision", href: "/admin/school/applications" },
-    isAdmin && enquiries.length > 0 && { n: enquiries.length, label: "contact enquir" + (enquiries.length > 1 ? "ies" : "y"), href: "/admin/enquiries" },
-    !imapConfigured() && { n: 0, label: "in-app mail not configured — set SMTP_*/IMAP_* env vars", href: "/admin/mail" },
-  ].filter(Boolean) as { n: number; label: string; href: string }[];
+    isAdmin && newPrayers > 0 && { n: newPrayers, label: "new prayer request" + (newPrayers > 1 ? "s" : ""), href: "/admin/healing", icon: HeartIcon },
+    isAdmin && pendingDonations > 0 && { n: pendingDonations, label: "transfer" + (pendingDonations > 1 ? "s" : "") + " awaiting verification", href: "/admin/donations", icon: CardIcon },
+    openApps > 0 && { n: openApps, label: "school application" + (openApps > 1 ? "s" : "") + " awaiting decision", href: "/admin/school/applications", icon: CapIcon },
+    isAdmin && enquiries.length > 0 && { n: enquiries.length, label: "contact enquir" + (enquiries.length > 1 ? "ies" : "y"), href: "/admin/enquiries", icon: InboxIcon },
+    !imapConfigured() && { n: 0, label: "in-app mail not configured — set SMTP_*/IMAP_* env vars", href: "/admin/mail", icon: MailIcon },
+  ].filter(Boolean) as { n: number; label: string; href: string; icon: Icon }[];
 
   // Recent activity feed (admin)
+  const ACT_ICON: Record<string, Icon> = {
+    donation: CardIcon,
+    school: CapIcon,
+    prayer: HeartIcon,
+    member: UsersIcon,
+    enquiry: InboxIcon,
+  };
   const activity = [
     ...donations.slice(0, 4).map((d) => ({
+      kind: "donation",
       title: `Donation — ${d.donor_name || "Anonymous"} · $${Number(d.amount).toFixed(2)} ${d.method}`,
       href: "/admin/donations",
       at: d.created_at,
     })),
     ...apps.slice(0, 3).map((a) => ({
+      kind: "school",
       title: `School application — ${a.full_name} (${a.reference})`,
       href: "/admin/school/applications",
       at: a.created_at,
     })),
     ...prayers.slice(0, 3).map((p) => ({
+      kind: "prayer",
       title: `Prayer request — ${p.name}`,
       href: "/admin/healing",
       at: p.created_at,
     })),
     ...profiles.slice(0, 3).map((p) => ({
+      kind: "member",
       title: `New member — ${p.full_name || "Member"}`,
       href: "/admin/members",
       at: p.created_at,
     })),
     ...enquiries.slice(0, 3).map((e) => ({
+      kind: "enquiry",
       title: `Enquiry — ${e.name}: ${e.subject}`,
       href: "/admin/enquiries",
       at: e.receivedAt,
@@ -277,120 +408,186 @@ async function Stats({ role }: { role: AdminRole }) {
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
     .slice(0, 8);
 
-  const stats = [
-    { label: "Members", value: members, href: "/admin/members", min: "admin" as AdminRole },
-    { label: "Received", value: `$${receivedTotal.toFixed(0)}`, href: "/admin/donations", min: "admin" as AdminRole },
-    { label: "Needs action", value: String(newPrayers + pendingDonations + openApps), href: "#notifications", min: "editor" as AdminRole },
-    { label: "Upcoming events", value: eventsUpcoming, href: "/admin/events", min: "editor" as AdminRole },
-    { label: "Posts", value: String(posts), href: "/admin/posts", min: "editor" as AdminRole },
-    { label: "Sermons", value: sermons, href: "/admin/sermons", min: "editor" as AdminRole },
-    { label: "Media", value: mediaCount, href: "/admin/media", min: "editor" as AdminRole },
-    { label: "Students", value: schoolStudents, href: "/admin/school", min: "editor" as AdminRole },
+  const stats: { label: string; value: string; href: string; min: AdminRole; icon: Icon; tone?: "gold" }[] = [
+    { label: "Members", value: members, href: "/admin/members", min: "admin" as AdminRole, icon: UsersIcon },
+    { label: "Received", value: `$${receivedTotal.toFixed(0)}`, href: "/admin/donations", min: "admin" as AdminRole, icon: CardIcon, tone: "gold" as const },
+    { label: "Needs action", value: String(newPrayers + pendingDonations + openApps), href: "#notifications", min: "editor" as AdminRole, icon: BellIcon, tone: "gold" as const },
+    { label: "Upcoming events", value: eventsUpcoming, href: "/admin/events", min: "editor" as AdminRole, icon: CalendarIcon },
+    { label: "Posts", value: String(posts), href: "/admin/posts", min: "editor" as AdminRole, icon: DocIcon },
+    { label: "Sermons", value: sermons, href: "/admin/sermons", min: "editor" as AdminRole, icon: MicIcon },
+    { label: "Media", value: mediaCount, href: "/admin/media", min: "editor" as AdminRole, icon: ImageIcon },
+    { label: "Students", value: schoolStudents, href: "/admin/school", min: "editor" as AdminRole, icon: CapIcon },
   ].filter((s) => (isAdmin ? true : s.min === "editor"));
 
   const cards: Card[] = [
-    { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor", stat: String(posts) },
-    { href: "/admin/events", label: "Events", desc: "Upcoming & dated events", min: "editor", stat: eventsUpcoming },
-    { href: "/admin/programmes", label: "Programmes", desc: "Recurring services & schedule", min: "editor" },
-    { href: "/admin/media", label: "Media", desc: "Images & videos", min: "editor", stat: mediaCount },
-    { href: "/admin/sermons", label: "Sermons", desc: "Teachings in the portal", min: "editor", stat: sermons },
-    { href: "/admin/announcements", label: "Notices", desc: "Member announcements", min: "editor" },
-    { href: "/admin/leaders", label: "Leaders", desc: "Leadership profiles", min: "editor" },
-    { href: "/admin/devotions", label: "Devotions", desc: "Daily devotion posts", min: "editor" },
-    { href: "/admin/power-hours", label: "Power Hour", desc: "Monday sessions & media", min: "editor" },
-    { href: "/admin/school", label: "School", desc: "GSOM — applications & students", min: "editor" },
-    { href: "/admin/healing", label: "Healing", desc: "Prayer requests & points", min: "admin" },
-    { href: "/admin/members", label: "Members", desc: "Accounts & roles", min: "admin", stat: members },
-    { href: "/admin/giving", label: "Giving", desc: "Member giving records", min: "admin" },
-    { href: "/admin/donations", label: "Donations", desc: "Gifts & checkouts", min: "admin", stat: `$${receivedTotal.toFixed(0)}` },
-    { href: "/admin/payments", label: "Payments", desc: "Methods shown on /donate", min: "admin" },
-    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin", stat: String(enquiries.length) },
-    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" },
-    { href: "/admin/settings", label: "Settings", desc: "Site configuration keys", min: "admin" },
+    { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor" as AdminRole, icon: DocIcon, stat: String(posts) },
+    { href: "/admin/events", label: "Events", desc: "Upcoming & dated events", min: "editor" as AdminRole, icon: CalendarIcon, stat: eventsUpcoming },
+    { href: "/admin/programmes", label: "Programmes", desc: "Recurring services & schedule", min: "editor" as AdminRole, icon: ClockIcon },
+    { href: "/admin/media", label: "Media", desc: "Images & videos", min: "editor" as AdminRole, icon: ImageIcon, stat: mediaCount },
+    { href: "/admin/sermons", label: "Sermons", desc: "Teachings in the portal", min: "editor" as AdminRole, icon: MicIcon, stat: sermons },
+    { href: "/admin/announcements", label: "Notices", desc: "Member announcements", min: "editor" as AdminRole, icon: BellIcon },
+    { href: "/admin/leaders", label: "Leaders", desc: "Leadership profiles", min: "editor" as AdminRole, icon: StarIcon },
+    { href: "/admin/devotions", label: "Devotions", desc: "Daily devotion posts", min: "editor" as AdminRole, icon: BibleIcon },
+    { href: "/admin/power-hours", label: "Power Hour", desc: "Monday sessions & media", min: "editor" as AdminRole, icon: BoltIcon },
+    { href: "/admin/school", label: "School", desc: "GSOM — applications & students", min: "editor" as AdminRole, icon: CapIcon },
+    { href: "/admin/healing", label: "Healing", desc: "Prayer requests & points", min: "admin" as AdminRole, icon: HeartIcon },
+    { href: "/admin/members", label: "Members", desc: "Accounts & roles", min: "admin" as AdminRole, icon: UsersIcon, stat: members },
+    { href: "/admin/staff", label: "Staff", desc: "Staff logins & access", min: "admin" as AdminRole, icon: ShieldIcon },
+    { href: "/admin/giving", label: "Giving", desc: "Member giving records", min: "admin" as AdminRole, icon: BankIcon },
+    { href: "/admin/donations", label: "Donations", desc: "Gifts & checkouts", min: "admin" as AdminRole, icon: CardIcon, stat: `$${receivedTotal.toFixed(0)}` },
+    { href: "/admin/payments", label: "Payments", desc: "Methods shown on /donate", min: "admin" as AdminRole, icon: MobileIcon },
+    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin" as AdminRole, icon: InboxIcon, stat: String(enquiries.length) },
+    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" as AdminRole, icon: MailIcon },
+    { href: "/admin/settings", label: "Settings", desc: "Site configuration keys", min: "admin" as AdminRole, icon: GearIcon },
   ];
   const visible = cards.filter((c) => (isAdmin ? true : c.min === "editor"));
 
+  const highlights = [
+    {
+      icon: CalendarIcon,
+      label: "Next event",
+      href: "/admin/events?f=upcoming",
+      title: nextEvents[0]?.title ?? "No upcoming events",
+      sub: nextEvents[0]
+        ? `${nextEvents[0].event_date}${nextEvents[0].location ? ` · ${nextEvents[0].location}` : ""}`
+        : "Schedule one",
+    },
+    {
+      icon: BibleIcon,
+      label: "Latest devotion",
+      href: "/admin/devotions",
+      title: devotions[0]?.title ?? "None published yet",
+      sub: devotions[0] ? `for ${devotions[0].devotion_date}` : "Write the next one",
+    },
+    {
+      icon: BoltIcon,
+      label: "Latest Power Hour",
+      href: "/admin/power-hours",
+      title: powerHours[0]?.title ?? "None published yet",
+      sub: powerHours[0] ? `session ${powerHours[0].session_date}` : "Post a session",
+    },
+  ];
+
   return (
     <>
+      <Hero role={role} />
+
       {/* Stat cards */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.slice(0, 4).map((s) => (
-          <Link key={s.label} href={s.href} className="card p-5 transition-shadow hover:shadow-md">
-            <p className="eyebrow">{s.label}</p>
-            <p className="font-display mt-1.5 text-3xl font-bold text-navy-950">{s.value}</p>
-          </Link>
-        ))}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((s) => {
+          const Icon = s.icon;
+          return (
+            <Link
+              key={s.label}
+              href={s.href}
+              className="card group relative overflow-hidden p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+            >
+              <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-gold-300 via-gold-500 to-gold-300 opacity-0 transition-opacity group-hover:opacity-100" />
+              <div className="flex items-center justify-between">
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${s.tone === "gold" ? GOLD_CHIP : NAVY_CHIP}`}>
+                  <Icon className="h-5 w-5" />
+                </span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="h-4 w-4 text-navy-300 transition-all group-hover:translate-x-0.5 group-hover:text-gold-600" aria-hidden="true">
+                  <path d="M5 12h14m-6-6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <p className="font-display mt-4 text-3xl font-bold text-navy-950">{s.value}</p>
+              <p className="mt-1 text-xs font-bold uppercase tracking-[0.18em] text-navy-600">{s.label}</p>
+            </Link>
+          );
+        })}
       </div>
 
       {/* Notifications + highlights */}
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <div id="notifications" className="card scroll-mt-24 p-6">
-          <h2 className="font-display text-lg font-bold text-navy-950">Notifications</h2>
+      <div className="mt-6 grid gap-5 lg:grid-cols-5">
+        <div id="notifications" className="card scroll-mt-24 p-6 lg:col-span-2">
+          <div className="flex items-center gap-2.5">
+            <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${GOLD_CHIP}`}>
+              <BellIcon className="h-4 w-4" />
+            </span>
+            <h2 className="font-display text-lg font-bold text-navy-950">Notifications</h2>
+          </div>
           {notices.length === 0 ? (
-            <p className="mt-3 text-sm text-navy-700/75">All clear — nothing needs attention.</p>
+            <div className="mt-5 flex items-center gap-3 rounded-xl bg-green-50 px-4 py-3.5">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-green-100 text-green-700">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" className="h-3.5 w-3.5" aria-hidden="true">
+                  <path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </span>
+              <p className="text-sm font-medium text-green-800">All clear — nothing needs attention.</p>
+            </div>
           ) : (
-            <ul className="mt-3 divide-y divide-navy-100">
-              {notices.map((n) => (
-                <li key={n.label}>
-                  <Link href={n.href} className="flex items-center gap-3 py-3 text-sm group">
-                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold ${n.n > 0 ? "bg-gold-500 text-navy-950" : "bg-navy-100 text-navy-600"}`}>
-                      {n.n > 0 ? n.n : "!"}
-                    </span>
-                    <span className="capitalize text-navy-800 group-hover:text-navy-950 group-hover:underline">
-                      {n.label}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+            <ul className="mt-4 divide-y divide-navy-100">
+              {notices.map((n) => {
+                const Icon = n.icon;
+                return (
+                  <li key={n.label}>
+                    <Link href={n.href} className="group flex items-center gap-3 py-3 text-sm">
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${n.n > 0 ? GOLD_CHIP : NAVY_CHIP}`}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 capitalize text-navy-800 group-hover:text-navy-950 group-hover:underline">
+                        {n.label}
+                      </span>
+                      {n.n > 0 && (
+                        <span className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-gold-500 px-1.5 text-[11px] font-bold text-navy-950">
+                          {n.n}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
 
-        <div className="card p-6">
-          <h2 className="font-display text-lg font-bold text-navy-950">Highlights</h2>
-          <ul className="mt-3 space-y-3 text-sm">
-            <li className="rounded-xl bg-navy-50 p-4">
-              <p className="eyebrow">Next event</p>
-              {nextEvents[0] ? (
-                <>
-                  <p className="mt-1 font-semibold text-navy-950">{nextEvents[0].title}</p>
-                  <p className="text-navy-700/75">
-                    {nextEvents[0].event_date}
-                    {nextEvents[0].location ? ` · ${nextEvents[0].location}` : ""}
-                  </p>
-                </>
-              ) : (
-                <p className="mt-1 text-navy-700/75">No upcoming events scheduled.</p>
-              )}
-            </li>
-            <li className="rounded-xl bg-navy-50 p-4">
-              <p className="eyebrow">Latest devotion</p>
-              <p className="mt-1 font-semibold text-navy-950">
-                {devotions[0]?.title ?? "None published yet"}
-              </p>
-            </li>
-            <li className="rounded-xl bg-navy-50 p-4">
-              <p className="eyebrow">Latest Power Hour</p>
-              <p className="mt-1 font-semibold text-navy-950">
-                {powerHours[0]?.title ?? "None published yet"}
-              </p>
-            </li>
-          </ul>
+        <div className="grid gap-4 sm:grid-cols-3 lg:col-span-3">
+          {highlights.map((hgl) => {
+            const Icon = hgl.icon;
+            return (
+              <Link
+                key={hgl.label}
+                href={hgl.href}
+                className="card group flex flex-col p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${NAVY_CHIP}`}>
+                  <Icon className="h-5 w-5" />
+                </span>
+                <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.2em] text-gold-600">{hgl.label}</p>
+                <p className="mt-1.5 line-clamp-2 font-semibold leading-snug text-navy-950">{hgl.title}</p>
+                <p className="mt-1 text-xs text-navy-700/70">{hgl.sub}</p>
+                <span className="mt-auto pt-3 text-xs font-semibold text-navy-500 opacity-0 transition-opacity group-hover:opacity-100">
+                  Open →
+                </span>
+              </Link>
+            );
+          })}
         </div>
       </div>
 
       {/* Charts + activity (admin) */}
       {isAdmin && (
-        <div className="mt-6 grid gap-5 lg:grid-cols-2">
-          <div className="card p-6">
-            <h2 className="font-display text-lg font-bold text-navy-950">Giving — last 6 months</h2>
-            <div className="mt-4">
+        <div className="mt-6 grid gap-5 lg:grid-cols-5">
+          <div className="card p-6 lg:col-span-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold text-navy-950">Giving — last 6 months</h2>
+              <Link href="/admin/donations" className="text-xs font-semibold text-gold-600 hover:underline">
+                View all →
+              </Link>
+            </div>
+            <div className="mt-5">
               <BarChart data={months.map((m) => ({ label: m.label, value: m.value }))} />
             </div>
           </div>
-          <div className="card p-6">
-            <h2 className="font-display text-lg font-bold text-navy-950">Giving by method</h2>
-            <div className="mt-4">
+          <div className="card p-6 lg:col-span-2">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold text-navy-950">Giving by method</h2>
+              <Link href="/admin/giving" className="text-xs font-semibold text-gold-600 hover:underline">
+                Records →
+              </Link>
+            </div>
+            <div className="mt-5">
               <DonutChart segments={methodSegments} />
             </div>
           </div>
@@ -403,23 +600,34 @@ async function Stats({ role }: { role: AdminRole }) {
           {activity.length === 0 ? (
             <p className="mt-3 text-sm text-navy-700/75">No activity recorded yet.</p>
           ) : (
-            <ul className="mt-3 divide-y divide-navy-100">
-              {activity.map((a, i) => (
-                <li key={i}>
-                  <Link href={a.href} className="flex items-center justify-between gap-4 py-2.5 text-sm group">
-                    <span className="truncate text-navy-800 group-hover:text-navy-950 group-hover:underline">
-                      {a.title}
-                    </span>
-                    <span className="shrink-0 text-xs text-navy-700/60">{timeAgo(a.at)}</span>
-                  </Link>
-                </li>
-              ))}
+            <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
+              {activity.map((a, i) => {
+                const Icon = ACT_ICON[a.kind] ?? DocIcon;
+                return (
+                  <li key={i} className="border-b border-navy-100 last:border-0">
+                    <Link href={a.href} className="group flex items-center gap-3 py-3 text-sm">
+                      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${a.kind === "donation" ? GOLD_CHIP : NAVY_CHIP}`}>
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-navy-800 group-hover:text-navy-950 group-hover:underline">
+                        {a.title}
+                      </span>
+                      <span className="shrink-0 text-xs text-navy-700/60">{timeAgo(a.at)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
       )}
 
-      <h2 className="font-display mt-10 text-xl font-bold text-navy-950">Manage</h2>
+      <div className="mt-10 flex items-center gap-3">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${NAVY_CHIP}`}>
+          <GridIcon className="h-4 w-4" />
+        </span>
+        <h2 className="font-display text-xl font-bold text-navy-950">Manage</h2>
+      </div>
       <CardGrid cards={visible} />
     </>
   );
@@ -427,14 +635,17 @@ async function Stats({ role }: { role: AdminRole }) {
 
 function LocalStats({ role }: { role: AdminRole }) {
   const cards: Card[] = [
-    { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor", stat: String(getPosts(true).length) },
-    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin", stat: String(getEnquiries().length) },
-    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" },
+    { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor" as AdminRole, icon: DocIcon, stat: String(getPosts(true).length) },
+    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin" as AdminRole, icon: InboxIcon, stat: String(getEnquiries().length) },
+    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" as AdminRole, icon: MailIcon },
   ];
   const visible = cards.filter((c) => (roleAtLeast(role, "admin") ? true : c.min === "editor"));
   return (
     <>
-      <SupabaseNotice />
+      <Hero role={role} />
+      <div className="mt-6">
+        <SupabaseNotice />
+      </div>
       <CardGrid cards={visible} />
     </>
   );
