@@ -69,7 +69,8 @@ export async function deleteSermon(formData: FormData) {
   revalidatePath("/admin/sermons");
 }
 
-/** Set a member's portal role; keeps is_admin in sync for v1 compatibility. */
+/** Set a member's portal role; keeps is_admin in sync for v1 compatibility.
+ *  super_admin is never assignable or removable here — it's protected in the DB too. */
 export async function setMemberRole(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = String(formData.get("id") ?? "");
@@ -78,6 +79,7 @@ export async function setMemberRole(formData: FormData) {
   await sb
     .from("profiles")
     .update({ role, is_admin: role === "admin" })
-    .eq("id", id);
+    .eq("id", id)
+    .neq("role", "super_admin");
   revalidatePath("/admin/members");
 }

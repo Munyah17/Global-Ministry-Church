@@ -2,6 +2,7 @@ import Link from "next/link";
 import { deleteProgramme, upsertProgramme } from "@/app/admin/manage-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
@@ -12,9 +13,9 @@ const inputCls =
 export default async function AdminProgrammesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; f?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -24,22 +25,25 @@ export default async function AdminProgrammesPage({
         <p className="mt-1 text-sm text-navy-700/75">
           Recurring services and weekly schedule — shown in the home-page service strip.
         </p>
-        {serviceConfigured() ? <Manager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? <Manager edit={Number(edit) || null} filter={f ?? "all"} /> : <SupabaseNotice />}
       </div>
     </AdminGuard>
   );
 }
 
-async function Manager({ edit }: { edit: number | null }) {
+async function Manager({ edit, filter }: { edit: number | null; filter: string }) {
   const sb = createServiceSupabase();
   const [{ data: rows }, { data: editing }] = await Promise.all([
     sb.from("programmes").select("*").order("sort_order").order("title"),
     edit ? sb.from("programmes").select("*").eq("id", edit).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const shown = (rows ?? []).filter((p) =>
+    filter === "published" ? p.published : filter === "hidden" ? !p.published : true
+  );
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={upsertProgramme} className="card h-fit space-y-4 p-6">
+      <form action={upsertProgramme} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">
           {editing ? "Edit programme" : "New programme"}
         </h2>
@@ -62,10 +66,15 @@ async function Manager({ edit }: { edit: number | null }) {
       </form>
 
       <div className="space-y-4">
-        {(rows ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/programmes"
+          current={filter}
+          options={[["all", "All"], ["published", "Published"], ["hidden", "Hidden"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">No programmes yet.</div>
         )}
-        {(rows ?? []).map((p) => (
+        {shown.map((p) => (
           <div key={p.id} className="card flex items-start justify-between gap-4 p-5">
             <div>
               <div className="flex flex-wrap items-center gap-2">

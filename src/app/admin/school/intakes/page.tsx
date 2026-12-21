@@ -63,7 +63,7 @@ async function Manager({ edit, editUpdate }: { edit: number | null; editUpdate: 
   return (
     <>
       <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-        <form action={upsertSchoolIntake} className="card h-fit space-y-4 p-6">
+        <form action={upsertSchoolIntake} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
           <h2 className="font-display text-xl font-bold text-navy-950">
             {i ? "Edit intake" : "New intake"}
           </h2>

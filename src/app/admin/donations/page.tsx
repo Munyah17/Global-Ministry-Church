@@ -13,9 +13,9 @@ const inputCls =
 export default async function AdminDonationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; status?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, status } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard min="admin">
@@ -25,13 +25,17 @@ export default async function AdminDonationsPage({
         <p className="mt-1 text-sm text-navy-700/75">
           All gifts — online checkouts, bank transfers and manual records.
         </p>
-        {serviceConfigured() ? <Manager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? (
+          <Manager edit={Number(edit) || null} status={status ?? "all"} />
+        ) : (
+          <SupabaseNotice />
+        )}
       </div>
     </AdminGuard>
   );
 }
 
-async function Manager({ edit }: { edit: number | null }) {
+async function Manager({ edit, status }: { edit: number | null; status: string }) {
   const sb = createServiceSupabase();
   const [{ data: rows }, { data: editing }] = await Promise.all([
     sb.from("donations").select("*").order("received_at", { ascending: false }).limit(100),
@@ -40,6 +44,13 @@ async function Manager({ edit }: { edit: number | null }) {
 
   const received = (rows ?? []).filter((d) => d.status === "received");
   const total = received.reduce((s, d) => s + Number(d.amount), 0);
+  const shown = (rows ?? []).filter((d) => status === "all" || d.status === status);
+  const pills = [
+    ["all", "All"],
+    ["pending", "Pending"],
+    ["received", "Received"],
+    ["refunded", "Refunded"],
+  ];
 
   return (
     <>
@@ -61,7 +72,7 @@ async function Manager({ edit }: { edit: number | null }) {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[380px_1fr]">
-        <form action={recordDonation} className="card h-fit space-y-4 p-6">
+        <form action={recordDonation} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
           <h2 className="font-display text-xl font-bold text-navy-950">
             {editing ? "Edit donation" : "Record donation"}
           </h2>
@@ -98,6 +109,19 @@ async function Manager({ edit }: { edit: number | null }) {
         </form>
 
         <div className="card overflow-x-auto">
+          <div className="flex gap-2 border-b border-navy-100 px-5 py-3">
+            {pills.map(([key, label]) => (
+              <Link
+                key={key}
+                href={`/admin/donations?status=${key}`}
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                  status === key ? "bg-navy-950 text-white" : "bg-navy-100 text-navy-700 hover:bg-navy-200"
+                }`}
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
           <table className="w-full min-w-[680px] text-left text-sm">
             <thead>
               <tr className="border-b border-navy-100 bg-navy-50/60 text-xs uppercase tracking-wider text-navy-700">
@@ -110,7 +134,7 @@ async function Manager({ edit }: { edit: number | null }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-navy-100">
-              {(rows ?? []).map((d) => (
+              {shown.map((d) => (
                 <tr key={d.id}>
                   <td className="px-5 py-3">
                     <p className="font-medium text-navy-950">{d.donor_name || "Anonymous"}</p>
@@ -143,10 +167,10 @@ async function Manager({ edit }: { edit: number | null }) {
                   </td>
                 </tr>
               ))}
-              {(rows ?? []).length === 0 && (
+              {shown.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-5 py-10 text-center text-navy-700/70">
-                    No donations recorded yet.
+                    {status === "all" ? "No donations recorded yet." : `No ${status} donations.`}
                   </td>
                 </tr>
               )}

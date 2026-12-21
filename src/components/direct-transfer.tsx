@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { submitTransferReference } from "@/app/donate/actions";
 import { MobileIcon, CardIcon } from "./icons";
 
 export const DIRECT_TRANSFER_EVENT = "gmc:direct-transfer";
@@ -109,10 +110,75 @@ export function DirectTransfer({
                 <CardIcon className="h-4 w-4" /> {pop.email}
               </a>
             </div>
+            <ReferenceForm method={active.label} />
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+const fieldCls =
+  "w-full rounded-xl border border-navy-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
+
+function ReferenceForm({ method }: { method: string }) {
+  const [state, setState] = useState<"idle" | "saving" | "done" | "error">("idle");
+  const [message, setMessage] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
+
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setState("saving");
+    setMessage("");
+    const res = await submitTransferReference(new FormData(e.currentTarget));
+    if (res.ok) {
+      setState("done");
+      formRef.current?.reset();
+    } else {
+      setState("error");
+      setMessage(res.error ?? "Something went wrong.");
+    }
+  }
+
+  return (
+    <form ref={formRef} onSubmit={submit} className="mt-4 border-t border-gold-500/30 pt-4">
+      <p className="text-xs font-semibold text-navy-800">
+        Already sent? Log your transaction reference so we can match your gift:
+      </p>
+      <input type="hidden" name="method" value={method} />
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+        <input name="donor_name" placeholder="Your name" className={fieldCls} />
+        <div className="grid grid-cols-[1fr_88px] gap-2.5">
+          <input name="amount" type="number" min={0.01} step="0.01" required placeholder="Amount" className={fieldCls} />
+          <select name="currency" defaultValue="USD" className={fieldCls}>
+            <option value="USD">USD</option>
+            <option value="ZWG">ZWG</option>
+          </select>
+        </div>
+        <input
+          name="reference"
+          required
+          placeholder="Transaction reference *"
+          className={`${fieldCls} sm:col-span-2`}
+        />
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <button
+          type="submit"
+          disabled={state === "saving"}
+          className="rounded-xl bg-navy-950 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-navy-800 disabled:opacity-50"
+        >
+          {state === "saving" ? "Saving…" : "Submit reference"}
+        </button>
+        {state === "done" && (
+          <p className="text-sm font-medium text-green-700">
+            Received — the office will match it against your proof of payment.
+          </p>
+        )}
+        {state === "error" && <p className="text-sm font-medium text-red-700">{message}</p>}
+      </div>
+    </form>
   );
 }
 

@@ -1,11 +1,21 @@
 import Link from "next/link";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { PostTable } from "@/components/admin/post-table";
 import { adminRole } from "@/lib/auth";
 import { getPosts, storageWritable } from "@/lib/posts";
 
-export default async function AdminPostsPage() {
+export default async function AdminPostsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ f?: string }>;
+}) {
+  const { f } = await searchParams;
+  const filter = f === "published" || f === "draft" ? f : "all";
+  const posts = getPosts(true).filter((p) =>
+    filter === "published" ? p.published : filter === "draft" ? !p.published : true
+  );
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -31,8 +41,13 @@ export default async function AdminPostsPage() {
           </p>
         )}
 
-        <div className="mt-8">
-          <PostTable posts={getPosts(true)} writable={storageWritable()} />
+        <div className="mt-8 space-y-4">
+          <FilterPills
+            base="/admin/posts"
+            current={filter}
+            options={[["all", "All"], ["published", "Published"], ["draft", "Drafts"]]}
+          />
+          <PostTable posts={posts} writable={storageWritable()} />
         </div>
       </div>
     </AdminGuard>

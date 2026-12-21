@@ -1,9 +1,15 @@
 import Link from "next/link";
-import { deletePaymentMethod, upsertPaymentMethod } from "@/app/admin/manage-actions";
+import {
+  deletePaymentMethod,
+  upsertGivingSettings,
+  upsertPaymentMethod,
+} from "@/app/admin/manage-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { adminRole } from "@/lib/auth";
+import { GIVING_SETTING_KEYS } from "@/lib/giving-settings";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 const inputCls =
@@ -12,9 +18,9 @@ const inputCls =
 export default async function AdminPaymentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; kind?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, kind } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard min="admin">
@@ -24,22 +30,72 @@ export default async function AdminPaymentsPage({
         <p className="mt-1 text-sm text-navy-700/75">
           Ways to give shown on the Donate page — bank accounts, mobile money, other channels.
         </p>
-        {serviceConfigured() ? <Manager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? (
+          <>
+            <Manager edit={Number(edit) || null} kind={kind ?? "all"} />
+            <GivingSettings />
+          </>
+        ) : (
+          <SupabaseNotice />
+        )}
       </div>
     </AdminGuard>
   );
 }
 
-async function Manager({ edit }: { edit: number | null }) {
+async function GivingSettings() {
+  const sb = createServiceSupabase();
+  const { data } = await sb
+    .from("site_settings")
+    .select("key,value")
+    .in("key", [...GIVING_SETTING_KEYS]);
+  const s = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+
+  return (
+    <form action={upsertGivingSettings} id="giving" className="card mt-6 space-y-5 p-6 scroll-mt-28">
+      <div>
+        <h2 className="font-display text-xl font-bold text-navy-950">
+          Bank account &amp; proof of payment
+        </h2>
+        <p className="mt-1 text-sm text-navy-700/75">
+          Destination details on the Donate page — the bank account shown for direct transfers and
+          where donors send proof of payment. Leave a field blank to use the built-in default.
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <input name="bank_name" placeholder="Bank name" defaultValue={s.bank_name ?? ""} className={inputCls} />
+        <input name="bank_account_name" placeholder="Account name" defaultValue={s.bank_account_name ?? ""} className={inputCls} />
+        <input name="bank_account_number" placeholder="Account number" defaultValue={s.bank_account_number ?? ""} className={inputCls} />
+        <input name="bank_branch" placeholder="Branch" defaultValue={s.bank_branch ?? ""} className={inputCls} />
+        <input name="bank_swift" placeholder="SWIFT" defaultValue={s.bank_swift ?? ""} className={inputCls} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <input name="pop_whatsapp" placeholder="PoP WhatsApp link (https://wa.me/…)" defaultValue={s.pop_whatsapp ?? ""} className={inputCls} />
+        <input name="pop_email" type="email" placeholder="PoP email address" defaultValue={s.pop_email ?? ""} className={inputCls} />
+      </div>
+      <textarea
+        name="pop_note"
+        rows={2}
+        placeholder="Proof-of-payment instructions shown to donors"
+        defaultValue={s.pop_note ?? ""}
+        className={inputCls}
+      />
+      <button type="submit" className="btn-primary">Save giving details</button>
+    </form>
+  );
+}
+
+async function Manager({ edit, kind }: { edit: number | null; kind: string }) {
   const sb = createServiceSupabase();
   const [{ data: rows }, { data: editing }] = await Promise.all([
     sb.from("payment_methods").select("*").order("sort_order").order("label"),
     edit ? sb.from("payment_methods").select("*").eq("id", edit).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const shown = (rows ?? []).filter((m) => (kind === "all" ? true : m.kind === kind));
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={upsertPaymentMethod} className="card h-fit space-y-4 p-6">
+      <form action={upsertPaymentMethod} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">
           {editing ? "Edit method" : "New method"}
         </h2>
@@ -70,12 +126,18 @@ async function Manager({ edit }: { edit: number | null }) {
       </form>
 
       <div className="space-y-4">
-        {(rows ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/payments"
+          param="kind"
+          current={kind}
+          options={[["all", "All"], ["bank", "Bank"], ["card", "Card / online"], ["mobile", "Mobile money"], ["other", "Other"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">
             No payment methods yet — the Donate page falls back to the built-in bank details.
           </div>
         )}
-        {(rows ?? []).map((m) => (
+        {shown.map((m) => (
           <div key={m.id} className="card flex items-start justify-between gap-4 p-5">
             <div>
               <div className="flex flex-wrap items-center gap-2">

@@ -8,31 +8,35 @@ import { getMessage, imapConfigured } from "@/lib/mail";
 
 export default async function AdminMailMessagePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ uid: string }>;
+  searchParams: Promise<{ box?: string }>;
 }) {
   const { uid } = await params;
+  const { box } = await searchParams;
+  const sent = box === "sent";
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard min="admin">
       <AdminNav role={role} />
       <div className="container-site py-10">
-        <Link href="/admin/mail" className="text-sm font-semibold text-gold-700 hover:underline">
-          ← Back to inbox
+        <Link href={`/admin/mail${sent ? "?box=sent" : ""}`} className="text-sm font-semibold text-gold-700 hover:underline">
+          ← Back to {sent ? "sent" : "inbox"}
         </Link>
-        <Message uid={Number(uid)} />
+        <Message uid={Number(uid)} box={sent ? "Sent" : "INBOX"} />
       </div>
     </AdminGuard>
   );
 }
 
-async function Message({ uid }: { uid: number }) {
+async function Message({ uid, box }: { uid: number; box: string }) {
   if (!imapConfigured() || !Number.isFinite(uid)) {
     return <p className="mt-6 text-sm text-navy-700/80">IMAP is not configured.</p>;
   }
   let msg;
   try {
-    msg = await getMessage(uid);
+    msg = await getMessage(uid, box);
   } catch {
     msg = null;
   }

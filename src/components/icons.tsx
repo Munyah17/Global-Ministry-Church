@@ -230,6 +230,97 @@ export function EyeIcon(p: IconProps) {
   );
 }
 
+export function GridIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+      <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
+export function DocIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <path d="M6 3.5h8L19 8.5V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" strokeLinejoin="round" />
+      <path d="M14 3.5V8.5h5M8.5 12.5h7M8.5 16h7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function ImageIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <rect x="3" y="4.5" width="18" height="15" rx="2" />
+      <circle cx="9" cy="10" r="1.8" />
+      <path d="m4.5 18.5 5-5 3.5 3.5 3-3 3.5 3.5" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function MicIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function BellIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2.5h-15L6 16Z" strokeLinejoin="round" />
+      <path d="M10 20.5a2.2 2.2 0 0 0 4 0" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function StarIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5Z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function BoltIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <path d="M13 2.5 4.5 13.5H11l-1 8L18.5 10.5H12l1-8Z" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function CapIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <path d="m2.5 9 9.5-4.5L21.5 9 12 13.5 2.5 9Z" strokeLinejoin="round" />
+      <path d="M6.5 11.5V16c0 1.7 2.5 3 5.5 3s5.5-1.3 5.5-3v-4.5M21.5 9v6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function UsersIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M3.5 20a5.5 5.5 0 0 1 11 0M16 4.7a3.5 3.5 0 0 1 0 6.6M17.5 14.8a5.5 5.5 0 0 1 3 5.2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function GearIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={S(p)} aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 2.8v2.7m0 13v2.7M2.8 12h2.7m13 0h2.7M5.5 5.5l1.9 1.9m9.2 9.2 1.9 1.9m0-13-1.9 1.9M7.4 16.6l-1.9 1.9" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const ministryPaths: Record<string, React.ReactNode> = {
   music: (
     <>

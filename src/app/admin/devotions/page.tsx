@@ -2,6 +2,7 @@ import Link from "next/link";
 import { deleteDevotion, upsertDevotion } from "@/app/admin/manage-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
@@ -13,9 +14,9 @@ const inputCls =
 export default async function AdminDevotionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; f?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -25,23 +26,26 @@ export default async function AdminDevotionsPage({
         <p className="mt-1 text-sm text-navy-700/75">
           One devotion per date — the latest published one leads the Daily Devotion page.
         </p>
-        {serviceConfigured() ? <Manager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? <Manager edit={Number(edit) || null} filter={f ?? "all"} /> : <SupabaseNotice />}
       </div>
     </AdminGuard>
   );
 }
 
-async function Manager({ edit }: { edit: number | null }) {
+async function Manager({ edit, filter }: { edit: number | null; filter: string }) {
   const sb = createServiceSupabase();
   const [{ data: rows }, { data: editing }] = await Promise.all([
     sb.from("devotions").select("*").order("devotion_date", { ascending: false }),
     edit ? sb.from("devotions").select("*").eq("id", edit).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const shown = (rows ?? []).filter((d) =>
+    filter === "published" ? d.published : filter === "draft" ? !d.published : true
+  );
   const e = editing as Record<string, string | number | boolean> | null;
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={upsertDevotion} className="card h-fit space-y-4 p-6">
+      <form action={upsertDevotion} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">
           {e ? "Edit devotion" : "New devotion"}
         </h2>
@@ -62,10 +66,15 @@ async function Manager({ edit }: { edit: number | null }) {
       </form>
 
       <div className="space-y-4">
-        {(rows ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/devotions"
+          current={filter}
+          options={[["all", "All"], ["published", "Published"], ["draft", "Drafts"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">No devotions yet.</div>
         )}
-        {(rows ?? []).map((d) => (
+        {shown.map((d) => (
           <div key={d.id} className="card flex items-start justify-between gap-4 p-5">
             <div>
               <div className="flex flex-wrap items-center gap-2">

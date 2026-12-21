@@ -31,25 +31,13 @@ export function SiteFooter() {
         <div>
           <h3 className="text-sm font-bold uppercase tracking-[0.2em] text-gold-400">Explore</h3>
           <ul className="mt-4 space-y-2.5 text-sm">
-            {site.nav.map((item) => (
+            {site.nav.slice(0, 5).map((item) => (
               <li key={item.href}>
                 <Link href={item.href} className="text-white/75 transition-colors hover:text-white">
                   {item.label}
                 </Link>
               </li>
             ))}
-            {site.navGrow.map((item) => (
-              <li key={item.href}>
-                <Link href={item.href} className="text-white/75 transition-colors hover:text-white">
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link href="/donate" className="text-white/75 transition-colors hover:text-white">
-                Give / Donate
-              </Link>
-            </li>
           </ul>
         </div>
 

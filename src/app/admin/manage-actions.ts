@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
+import { GIVING_SETTING_KEYS } from "@/lib/giving-settings";
 import { sendMail, smtpConfigured } from "@/lib/mail";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
@@ -179,6 +180,7 @@ export async function upsertSetting(formData: FormData) {
     { onConflict: "key" }
   );
   revalidatePath("/admin/settings");
+  revalidatePath("/donate");
 }
 
 export async function deleteSetting(formData: FormData) {
@@ -186,6 +188,25 @@ export async function deleteSetting(formData: FormData) {
   const key = str(formData, "key");
   if (key) await sb.from("site_settings").delete().eq("key", key);
   revalidatePath("/admin/settings");
+  revalidatePath("/donate");
+}
+
+// Giving settings shown on /donate — stored as site_settings keys; blank
+// fields fall back to the built-in defaults in src/lib/site.ts.
+export async function upsertGivingSettings(formData: FormData) {
+  const sb = await serviceOrFail("admin");
+  const now = new Date().toISOString();
+  await sb.from("site_settings").upsert(
+    GIVING_SETTING_KEYS.map((key) => ({
+      key,
+      value: str(formData, key),
+      description: "Giving / donate page",
+      updated_at: now,
+    })),
+    { onConflict: "key" }
+  );
+  revalidatePath("/admin/payments");
+  revalidatePath("/donate");
 }
 
 // ---------- in-app mail (admin) ----------

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
-import { LogoMark } from "./icons";
+import { CloseIcon, LogoMark, MenuIcon } from "./icons";
 
 const links = [
   { href: "/portal", label: "Dashboard" },
@@ -18,6 +18,7 @@ export function PortalNav({ name }: { name: string }) {
   const pathname = usePathname();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
   async function signOut() {
     setBusy(true);
@@ -26,40 +27,105 @@ export function PortalNav({ name }: { name: string }) {
     router.refresh();
   }
 
-  return (
-    <div className="border-b border-navy-950/10 bg-navy-950 text-white">
-      <div className="container-site flex min-h-14 flex-wrap items-center gap-x-6 gap-y-2 py-2">
-        <div className="flex items-center gap-2.5">
-          <span className="text-gold-400">
-            <LogoMark className="h-7 w-7" />
-          </span>
-          <span className="text-sm font-bold tracking-wide">Member Portal</span>
-        </div>
-        <nav className="flex flex-1 items-center gap-1 overflow-x-auto text-sm">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 font-medium transition-colors ${
-                pathname === l.href ? "bg-white/15 text-white" : "text-white/65 hover:text-white"
-              }`}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-3">
-          <span className="hidden max-w-40 truncate text-sm text-white/60 sm:block">{name}</span>
-          <button
-            type="button"
-            onClick={signOut}
-            disabled={busy}
-            className="rounded-full px-3.5 py-1.5 text-sm text-white/65 transition-colors hover:text-white"
-          >
-            {busy ? "…" : "Sign out"}
-          </button>
-        </div>
-      </div>
+  const brand = (
+    <div className="flex items-center gap-2.5">
+      <span className="text-gold-400">
+        <LogoMark className="h-7 w-7" />
+      </span>
+      <span className="text-sm font-bold tracking-wide">Member Portal</span>
     </div>
+  );
+
+  const navLinks = (onNavigate?: () => void) => (
+    <nav className="scrollbar-none flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
+      {links.map((l) => (
+        <Link
+          key={l.href}
+          href={l.href}
+          onClick={onNavigate}
+          className={`block rounded-xl px-4 py-2.5 font-medium transition-colors ${
+            pathname === l.href
+              ? "bg-white/15 text-white"
+              : "text-white/65 hover:bg-white/5 hover:text-white"
+          }`}
+        >
+          {l.label}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  const signOutBtn = (
+    <button
+      type="button"
+      onClick={signOut}
+      disabled={busy}
+      className="block w-full rounded-xl px-4 py-2.5 text-left text-sm font-medium text-white/65 transition-colors hover:bg-white/5 hover:text-white"
+    >
+      {busy ? "Signing out…" : "Sign out"}
+    </button>
+  );
+
+  return (
+    <>
+      {/* Desktop sidebar — fixed left edge, sits under the sticky site header */}
+      <aside className="fixed bottom-0 left-0 top-16 z-40 hidden w-60 flex-col border-r border-white/10 bg-navy-950 text-white sm:top-20 lg:flex">
+        <div className="border-b border-white/10 px-5 py-4">{brand}</div>
+        {navLinks()}
+        <div className="border-t border-white/10 p-3">
+          <p className="truncate px-4 pb-2 text-xs text-white/45">{name}</p>
+          {signOutBtn}
+        </div>
+      </aside>
+
+      {/* Mobile top bar — hamburger opens the drawer; stays under the header on scroll */}
+      <div className="sticky top-16 z-40 flex items-center gap-3 border-b border-navy-950/10 bg-navy-950 px-4 py-2.5 text-white sm:top-20 lg:hidden">
+        <button
+          type="button"
+          aria-label="Open portal menu"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-lg ring-1 ring-white/20"
+        >
+          <MenuIcon />
+        </button>
+        {brand}
+      </div>
+
+      {/* Mobile drawer — slides over the content */}
+      <div
+        className={`fixed inset-0 z-[60] lg:hidden ${open ? "" : "pointer-events-none"}`}
+        aria-hidden={!open}
+      >
+        <div
+          className={`absolute inset-0 bg-navy-950/60 transition-opacity duration-300 ${
+            open ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => setOpen(false)}
+        />
+        <aside
+          className={`absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-navy-950 text-white shadow-2xl transition-transform duration-300 ease-out ${
+            open ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+            {brand}
+            <button
+              type="button"
+              aria-label="Close portal menu"
+              onClick={() => setOpen(false)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg ring-1 ring-white/20"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          {navLinks(() => setOpen(false))}
+          <div className="border-t border-white/10 p-3">
+            <p className="truncate px-4 pb-2 text-xs text-white/45">{name}</p>
+            {signOutBtn}
+          </div>
+        </aside>
+      </div>
+    </>
   );
 }

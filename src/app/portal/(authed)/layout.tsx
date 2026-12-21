@@ -34,7 +34,7 @@ export default async function PortalAuthedLayout({
     .single();
 
   return (
-    <div className="bg-navy-50/60">
+    <div className="bg-navy-50/60 lg:pl-60">
       <PortalNav name={profile?.full_name || user.email || "Member"} />
       {children}
     </div>

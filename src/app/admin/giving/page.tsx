@@ -1,12 +1,18 @@
 import { deleteGiving, recordGiving } from "@/app/admin/actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
-export default async function AdminGivingPage() {
+export default async function AdminGivingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ f?: string; method?: string }>;
+}) {
+  const { f, method } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard min="admin">
@@ -16,18 +22,28 @@ export default async function AdminGivingPage() {
         <p className="mt-1 text-sm text-navy-700/75">
           Record member giving — members see these in their portal.
         </p>
-        {serviceConfigured() ? <GivingManager /> : <SupabaseNotice />}
+        {serviceConfigured() ? (
+          <GivingManager monthOnly={f === "month"} method={method ?? "all"} />
+        ) : (
+          <SupabaseNotice />
+        )}
       </div>
     </AdminGuard>
   );
 }
 
-async function GivingManager() {
+async function GivingManager({ monthOnly, method }: { monthOnly: boolean; method: string }) {
   const sb = createServiceSupabase();
   const [{ data: members }, { data: records }] = await Promise.all([
     sb.from("profiles").select("id, full_name, email").order("full_name"),
-    sb.from("giving").select("*").order("given_at", { ascending: false }).limit(50),
+    sb.from("giving").select("*").order("given_at", { ascending: false }).limit(200),
   ]);
+  const monthStart = new Date().toISOString().slice(0, 7);
+  const shown = (records ?? []).filter(
+    (g) =>
+      (!monthOnly || String(g.given_at).startsWith(monthStart)) &&
+      (method === "all" || g.method === method)
+  );
 
   const nameOf = new Map((members ?? []).map((m) => [m.id, m.full_name || m.email]));
   const inputCls =
@@ -35,7 +51,7 @@ async function GivingManager() {
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[360px_1fr]">
-      <form action={recordGiving} className="card h-fit space-y-4 p-6">
+      <form action={recordGiving} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">Record a gift</h2>
         <select name="member_id" required className={inputCls} defaultValue="">
           <option value="" disabled>Select member…</option>
@@ -59,7 +75,14 @@ async function GivingManager() {
         <button type="submit" className="btn-primary w-full">Record</button>
       </form>
 
-      <div className="card overflow-x-auto">
+      <div className="space-y-4">
+        <FilterPills
+          base="/admin/giving"
+          param="method"
+          current={method}
+          options={[["all", "All"], ["cash", "Cash"], ["bank", "Bank"], ["paynow", "Paynow"], ["stripe", "Stripe"]]}
+        />
+        <div className="card overflow-x-auto">
         <table className="w-full min-w-[620px] text-left text-sm">
           <thead>
             <tr className="border-b border-navy-100 bg-navy-50/60 text-xs uppercase tracking-wider text-navy-700">
@@ -72,7 +95,7 @@ async function GivingManager() {
             </tr>
           </thead>
           <tbody className="divide-y divide-navy-100">
-            {(records ?? []).map((g) => (
+            {shown.map((g) => (
               <tr key={g.id}>
                 <td className="px-5 py-3 font-medium text-navy-950">{nameOf.get(g.member_id) ?? "—"}</td>
                 <td className="px-5 py-3">{formatDate(g.given_at)}</td>
@@ -89,7 +112,7 @@ async function GivingManager() {
                 </td>
               </tr>
             ))}
-            {(records ?? []).length === 0 && (
+            {shown.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-5 py-10 text-center text-navy-700/70">
                   No giving recorded yet.
@@ -98,6 +121,7 @@ async function GivingManager() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

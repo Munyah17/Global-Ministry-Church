@@ -13,9 +13,9 @@ const inputCls =
 export default async function AdminEventsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; f?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -25,23 +25,36 @@ export default async function AdminEventsPage({
         <p className="mt-1 text-sm text-navy-700/75">
           Dated events — published ones appear on the home page and News &amp; Events.
         </p>
-        {serviceConfigured() ? <EventsManager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? (
+          <EventsManager edit={Number(edit) || null} filter={f ?? "all"} />
+        ) : (
+          <SupabaseNotice />
+        )}
       </div>
     </AdminGuard>
   );
 }
 
-async function EventsManager({ edit }: { edit: number | null }) {
+async function EventsManager({ edit, filter }: { edit: number | null; filter: string }) {
   const sb = createServiceSupabase();
-  const [{ data: events }, { data: editing }] = await Promise.all([
+  const [{ data: all }, { data: editing }] = await Promise.all([
     sb.from("events").select("*").order("event_date", { ascending: true }),
     edit ? sb.from("events").select("*").eq("id", edit).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const e = editing as Record<string, string | number | boolean> | null;
+  const today = new Date().toISOString().slice(0, 10);
+  const events = (all ?? []).filter((ev) =>
+    filter === "past" ? ev.event_date < today : filter === "upcoming" ? ev.event_date >= today : true
+  );
+  const pills = [
+    ["all", "All"],
+    ["upcoming", "Upcoming"],
+    ["past", "Past"],
+  ];
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={upsertEvent} className="card h-fit space-y-4 p-6">
+      <form action={upsertEvent} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">
           {e ? "Edit event" : "New event"}
         </h2>
@@ -66,10 +79,25 @@ async function EventsManager({ edit }: { edit: number | null }) {
       </form>
 
       <div className="space-y-4">
-        {(events ?? []).length === 0 && (
-          <div className="card p-8 text-center text-sm text-navy-700/80">No events yet.</div>
+        <div className="flex gap-2">
+          {pills.map(([key, label]) => (
+            <Link
+              key={key}
+              href={`/admin/events?f=${key}`}
+              className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-colors ${
+                filter === key ? "bg-navy-950 text-white" : "bg-navy-100 text-navy-700 hover:bg-navy-200"
+              }`}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+        {events.length === 0 && (
+          <div className="card p-8 text-center text-sm text-navy-700/80">
+            {filter === "all" ? "No events yet." : `No ${filter} events.`}
+          </div>
         )}
-        {(events ?? []).map((ev) => (
+        {events.map((ev) => (
           <div key={ev.id} className="card flex items-start justify-between gap-4 p-5">
             <div>
               <div className="flex flex-wrap items-center gap-2">

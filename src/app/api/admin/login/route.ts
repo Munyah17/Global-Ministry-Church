@@ -28,12 +28,26 @@ async function passcodeLogin(given: string) {
   return NextResponse.json({ ok: true, role: "admin" });
 }
 
-async function accountLogin(email: string, password: string) {
+async function accountLogin(identifier: string, password: string) {
   if (!supabaseConfigured() || !serviceConfigured()) {
     return NextResponse.json(
       { error: "Account sign-in isn't configured. Use the admin passcode." },
       { status: 503 }
     );
+  }
+
+  const sb = createServiceSupabase();
+  let email = identifier;
+  if (!identifier.includes("@")) {
+    const { data: byUsername } = await sb
+      .from("profiles")
+      .select("email")
+      .ilike("username", identifier)
+      .maybeSingle();
+    if (!byUsername?.email) {
+      return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
+    }
+    email = byUsername.email;
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -46,7 +60,6 @@ async function accountLogin(email: string, password: string) {
     return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
   }
 
-  const sb = createServiceSupabase();
   const { data: profile } = await sb
     .from("profiles")
     .select("role, is_admin")
@@ -54,11 +67,13 @@ async function accountLogin(email: string, password: string) {
     .single();
 
   const role: AdminRole | null =
-    profile?.role === "admin" || profile?.is_admin
-      ? "admin"
-      : profile?.role === "editor"
-        ? "editor"
-        : null;
+    profile?.role === "super_admin"
+      ? "super_admin"
+      : profile?.role === "admin" || profile?.is_admin
+        ? "admin"
+        : profile?.role === "editor"
+          ? "editor"
+          : null;
 
   if (!role) {
     return NextResponse.json(

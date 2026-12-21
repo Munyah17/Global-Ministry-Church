@@ -48,7 +48,7 @@ async function Manager({ edit }: { edit: number | null }) {
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={upsertSchoolMaterial} className="card h-fit space-y-4 p-6">
+      <form action={upsertSchoolMaterial} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">
           {e ? "Edit material" : "New material"}
         </h2>

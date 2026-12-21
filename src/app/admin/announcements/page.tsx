@@ -1,12 +1,18 @@
 import { createAnnouncement, deleteAnnouncement } from "@/app/admin/actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
-export default async function AnnouncementsPage() {
+export default async function AnnouncementsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ f?: string }>;
+}) {
+  const { f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -16,25 +22,30 @@ export default async function AnnouncementsPage() {
         <p className="mt-1 text-sm text-navy-700/75">
           Shown to members in their portal dashboard.
         </p>
-        {serviceConfigured() ? <AnnouncementsManager /> : <SupabaseNotice />}
+        {serviceConfigured() ? <AnnouncementsManager filter={f ?? "all"} /> : <SupabaseNotice />}
       </div>
     </AdminGuard>
   );
 }
 
-async function AnnouncementsManager() {
+async function AnnouncementsManager({ filter }: { filter: string }) {
   const sb = createServiceSupabase();
   const { data: items } = await sb
     .from("announcements")
     .select("*")
     .order("created_at", { ascending: false });
 
+  const cutoff = filter === "week" ? 7 : filter === "month" ? 30 : 0;
+  const shown = (items ?? []).filter(
+    (a) => !cutoff || new Date().getTime() - new Date(a.created_at).getTime() < cutoff * 86400000
+  );
+
   const inputCls =
     "w-full rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[360px_1fr]">
-      <form action={createAnnouncement} className="card h-fit space-y-4 p-6">
+      <form action={createAnnouncement} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">New announcement</h2>
         <input name="title" required placeholder="Title" className={inputCls} />
         <textarea name="body" rows={5} placeholder="Message to all members…" className={inputCls} />
@@ -42,10 +53,15 @@ async function AnnouncementsManager() {
       </form>
 
       <div className="space-y-4">
-        {(items ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/announcements"
+          current={filter}
+          options={[["all", "All"], ["week", "Last 7 days"], ["month", "Last 30 days"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">No announcements yet.</div>
         )}
-        {(items ?? []).map((a) => (
+        {shown.map((a) => (
           <div key={a.id} className="card flex items-start justify-between gap-4 p-5">
             <div>
               <p className="font-semibold text-navy-950">{a.title}</p>

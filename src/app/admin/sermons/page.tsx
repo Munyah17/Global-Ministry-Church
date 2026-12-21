@@ -1,12 +1,18 @@
 import { createSermon, deleteSermon } from "@/app/admin/actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
-export default async function AdminSermonsPage() {
+export default async function AdminSermonsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ f?: string }>;
+}) {
+  const { f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -14,25 +20,34 @@ export default async function AdminSermonsPage() {
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Sermons</h1>
         <p className="mt-1 text-sm text-navy-700/75">Publish sermons to the member portal.</p>
-        {serviceConfigured() ? <SermonsManager /> : <SupabaseNotice />}
+        {serviceConfigured() ? <SermonsManager filter={f ?? "all"} /> : <SupabaseNotice />}
       </div>
     </AdminGuard>
   );
 }
 
-async function SermonsManager() {
+async function SermonsManager({ filter }: { filter: string }) {
   const sb = createServiceSupabase();
   const { data: sermons } = await sb
     .from("sermons")
     .select("*")
     .order("sermon_date", { ascending: false });
 
+  const thisYear = new Date().getFullYear();
+  const shown = (sermons ?? []).filter((s) =>
+    filter === "media"
+      ? Boolean(s.media_url)
+      : filter === "year"
+        ? new Date(s.sermon_date).getFullYear() === thisYear
+        : true
+  );
+
   const inputCls =
     "w-full rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[360px_1fr]">
-      <form action={createSermon} className="card h-fit space-y-4 p-6">
+      <form action={createSermon} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">Add sermon</h2>
         <input name="title" required placeholder="Sermon title" className={inputCls} />
         <input name="preacher" placeholder="Preacher" className={inputCls} />
@@ -43,10 +58,15 @@ async function SermonsManager() {
       </form>
 
       <div className="space-y-4">
-        {(sermons ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/sermons"
+          current={filter}
+          options={[["all", "All"], ["media", "With recording"], ["year", "This year"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">No sermons yet.</div>
         )}
-        {(sermons ?? []).map((s) => (
+        {shown.map((s) => (
           <div key={s.id} className="card flex items-start justify-between gap-4 p-5">
             <div>
               <p className="font-semibold text-navy-950">{s.title}</p>

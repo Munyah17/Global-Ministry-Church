@@ -7,6 +7,7 @@ import {
 } from "@/app/admin/manage-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
@@ -24,9 +25,9 @@ const STATUS_STYLE: Record<string, string> = {
 export default async function AdminHealingPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; status?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, status } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard min="admin">
@@ -36,13 +37,17 @@ export default async function AdminHealingPage({
         <p className="mt-1 text-sm text-navy-700/75">
           Prayer requests from the site, and the intercession prayer points shown on /healing.
         </p>
-        {serviceConfigured() ? <Manager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? (
+          <Manager edit={Number(edit) || null} status={status ?? "all"} />
+        ) : (
+          <SupabaseNotice />
+        )}
       </div>
     </AdminGuard>
   );
 }
 
-async function Manager({ edit }: { edit: number | null }) {
+async function Manager({ edit, status }: { edit: number | null; status: string }) {
   const sb = createServiceSupabase();
   const [{ data: requests }, { data: points }, { data: editing }] = await Promise.all([
     sb.from("prayer_requests").select("*").order("created_at", { ascending: false }),
@@ -52,19 +57,26 @@ async function Manager({ edit }: { edit: number | null }) {
       : Promise.resolve({ data: null }),
   ]);
   const e = editing as Record<string, string | number | boolean> | null;
+  const shown = (requests ?? []).filter((r) => (status === "all" ? true : r.status === status));
 
   return (
     <>
-      <h2 className="font-display mt-10 text-2xl font-bold text-navy-950">
+      <h2 id="requests" className="font-display mt-10 scroll-mt-28 text-2xl font-bold text-navy-950">
         Prayer requests ({(requests ?? []).length})
       </h2>
       <div className="mt-4 space-y-4">
-        {(requests ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/healing#requests"
+          param="status"
+          current={status}
+          options={[["all", "All"], ["new", "New"], ["praying", "Praying"], ["answered", "Answered"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">
             No prayer requests yet.
           </div>
         )}
-        {(requests ?? []).map((r) => (
+        {shown.map((r) => (
           <div key={r.id} className="card p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -112,7 +124,7 @@ async function Manager({ edit }: { edit: number | null }) {
         ))}
       </div>
 
-      <h2 className="font-display mt-12 text-2xl font-bold text-navy-950">Intercession prayer points</h2>
+      <h2 id="points" className="font-display mt-12 scroll-mt-28 text-2xl font-bold text-navy-950">Intercession prayer points</h2>
       <div className="mt-6 grid gap-6 lg:grid-cols-[380px_1fr]">
         <form action={upsertPrayerPoint} className="card h-fit space-y-4 p-6">
           <h3 className="font-display text-xl font-bold text-navy-950">

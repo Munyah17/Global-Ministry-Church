@@ -65,15 +65,35 @@ export type InboxMessage = {
   uid: number;
   seq: number;
   from: string;
+  to: string;
   subject: string;
   date: string;
   seen: boolean;
 };
 
-export async function listInbox(limit = 40): Promise<InboxMessage[]> {
+const SENT_CANDIDATES = ["Sent", "Sent Items", "INBOX.Sent", "Sent Messages"];
+
+// Folder names vary by host — find the mailbox's actual Sent folder.
+async function resolveBox(client: Awaited<ReturnType<typeof imapClient>>, box: string) {
+  if (box === "INBOX") return "INBOX";
+  try {
+    const boxes = await client.list();
+    const found = boxes.find((b) => /sent/i.test(b.path));
+    if (found) return found.path;
+  } catch {
+    // fall through to candidates
+  }
+  return SENT_CANDIDATES[0];
+}
+
+export function listInbox(limit = 40): Promise<InboxMessage[]> {
+  return listMailbox("INBOX", limit);
+}
+
+export async function listMailbox(box: string, limit = 40): Promise<InboxMessage[]> {
   const client = await imapClient();
   try {
-    const lock = await client.getMailboxLock("INBOX");
+    const lock = await client.getMailboxLock(await resolveBox(client, box));
     try {
       const total = client.mailbox && client.mailbox.exists ? client.mailbox.exists : 0;
       if (!total) return [];
@@ -89,6 +109,8 @@ export async function listInbox(limit = 40): Promise<InboxMessage[]> {
           seq: msg.seq,
           from:
             msg.envelope?.from?.map((a) => a.name || a.address || "").join(", ") ?? "",
+          to:
+            msg.envelope?.to?.map((a) => a.name || a.address || "").join(", ") ?? "",
           subject: msg.envelope?.subject ?? "(no subject)",
           date: msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : "",
           seen: !!msg.flags?.has("\\Seen"),
@@ -113,10 +135,10 @@ export type MailMessage = {
   html: string;
 };
 
-export async function getMessage(uid: number): Promise<MailMessage | null> {
+export async function getMessage(uid: number, box = "INBOX"): Promise<MailMessage | null> {
   const client = await imapClient();
   try {
-    const lock = await client.getMailboxLock("INBOX");
+    const lock = await client.getMailboxLock(await resolveBox(client, box));
     try {
       const exists = await client.fetchOne(uid, { uid: true });
       if (!exists) return null;
@@ -168,7 +190,7 @@ async function appendToSent(
       ``,
       opts.text,
     ].join("\r\n");
-    for (const folder of ["Sent", "Sent Items", "INBOX.Sent"]) {
+    for (const folder of SENT_CANDIDATES) {
       try {
         await client.append(folder, raw, ["\\Seen"], date);
         return;

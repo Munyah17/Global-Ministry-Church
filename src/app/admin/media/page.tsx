@@ -2,6 +2,7 @@ import Link from "next/link";
 import { deleteMedia, upsertMedia } from "@/app/admin/manage-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
@@ -13,9 +14,9 @@ const inputCls =
 export default async function AdminMediaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; kind?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, kind } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -25,22 +26,27 @@ export default async function AdminMediaPage({
         <p className="mt-1 text-sm text-navy-700/75">
           Images and videos referenced by the site — paste hosted URLs (YouTube, CDN, uploads).
         </p>
-        {serviceConfigured() ? <Manager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? (
+          <Manager edit={Number(edit) || null} kind={kind === "image" || kind === "video" ? kind : "all"} />
+        ) : (
+          <SupabaseNotice />
+        )}
       </div>
     </AdminGuard>
   );
 }
 
-async function Manager({ edit }: { edit: number | null }) {
+async function Manager({ edit, kind }: { edit: number | null; kind: string }) {
   const sb = createServiceSupabase();
   const [{ data: rows }, { data: editing }] = await Promise.all([
     sb.from("media").select("*").order("created_at", { ascending: false }),
     edit ? sb.from("media").select("*").eq("id", edit).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const shown = (rows ?? []).filter((m) => (kind === "all" ? true : m.kind === kind));
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={upsertMedia} className="card h-fit space-y-4 p-6">
+      <form action={upsertMedia} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">
           {editing ? "Edit media" : "Add media"}
         </h2>
@@ -63,10 +69,16 @@ async function Manager({ edit }: { edit: number | null }) {
       </form>
 
       <div className="space-y-4">
-        {(rows ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/media"
+          param="kind"
+          current={kind}
+          options={[["all", "All"], ["image", "Images"], ["video", "Videos"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">No media yet.</div>
         )}
-        {(rows ?? []).map((m) => (
+        {shown.map((m) => (
           <div key={m.id} className="card flex items-start justify-between gap-4 p-5">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">

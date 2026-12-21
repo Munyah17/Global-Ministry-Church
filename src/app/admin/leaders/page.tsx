@@ -2,6 +2,7 @@ import Link from "next/link";
 import { deleteLeader, upsertLeader } from "@/app/admin/manage-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
@@ -12,9 +13,9 @@ const inputCls =
 export default async function AdminLeadersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ edit?: string }>;
+  searchParams: Promise<{ edit?: string; f?: string }>;
 }) {
-  const { edit } = await searchParams;
+  const { edit, f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
@@ -24,23 +25,26 @@ export default async function AdminLeadersPage({
         <p className="mt-1 text-sm text-navy-700/75">
           Profiles shown on the About page — photo, name, position and contact details.
         </p>
-        {serviceConfigured() ? <Manager edit={Number(edit) || null} /> : <SupabaseNotice />}
+        {serviceConfigured() ? <Manager edit={Number(edit) || null} filter={f ?? "all"} /> : <SupabaseNotice />}
       </div>
     </AdminGuard>
   );
 }
 
-async function Manager({ edit }: { edit: number | null }) {
+async function Manager({ edit, filter }: { edit: number | null; filter: string }) {
   const sb = createServiceSupabase();
   const [{ data: rows }, { data: editing }] = await Promise.all([
     sb.from("leaders").select("*").order("sort_order").order("name"),
     edit ? sb.from("leaders").select("*").eq("id", edit).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const shown = (rows ?? []).filter((l) =>
+    filter === "published" ? l.published : filter === "hidden" ? !l.published : true
+  );
   const e = editing as Record<string, string | number | boolean> | null;
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={upsertLeader} className="card h-fit space-y-4 p-6">
+      <form action={upsertLeader} id="new" className="card h-fit space-y-4 p-6 scroll-mt-28">
         <h2 className="font-display text-xl font-bold text-navy-950">
           {e ? "Edit profile" : "New leader"}
         </h2>
@@ -62,12 +66,17 @@ async function Manager({ edit }: { edit: number | null }) {
       </form>
 
       <div className="space-y-4">
-        {(rows ?? []).length === 0 && (
+        <FilterPills
+          base="/admin/leaders"
+          current={filter}
+          options={[["all", "All"], ["published", "Published"], ["hidden", "Hidden"]]}
+        />
+        {shown.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">
             No leaders yet — the About page falls back to the names in `src/lib/site.ts`.
           </div>
         )}
-        {(rows ?? []).map((l) => (
+        {shown.map((l) => (
           <div key={l.id} className="card flex items-start justify-between gap-4 p-5">
             <div className="flex items-start gap-4">
               {l.photo_url ? (
