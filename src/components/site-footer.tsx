@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
-import { LogoMark, MailIcon, MapPinIcon, PhoneIcon } from "./icons";
+import { MailIcon, MapPinIcon, PhoneIcon } from "./icons";
 import { SocialLinks } from "./social-links";
 
 export function SiteFooter() {
@@ -10,17 +10,21 @@ export function SiteFooter() {
       <div className="container-site grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <Link href="/" className="flex items-center gap-3">
-            <span className="text-gold-400">
-              <LogoMark className="h-9 w-9" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="Talitha Cumi Global Ministries"
+              className="h-11 w-11 rounded-full object-cover ring-1 ring-white/20"
+            />
             <span className="leading-tight">
-              <span className="font-display block text-lg font-bold">Global Ministry</span>
+              <span className="font-display block text-lg font-bold">Talitha Cumi</span>
               <span className="block text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-gold-400">
-                Church
+                Global Ministries
               </span>
             </span>
           </Link>
-          <p className="mt-4 text-sm leading-relaxed text-white/70">{site.description}</p>
+          <p className="mt-4 text-sm font-semibold text-gold-400">{site.motto}</p>
+          <p className="mt-2 text-sm leading-relaxed text-white/70">{site.description}</p>
           <SocialLinks className="mt-5" />
         </div>
 
@@ -34,14 +38,16 @@ export function SiteFooter() {
                 </Link>
               </li>
             ))}
+            {site.navGrow.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="text-white/75 transition-colors hover:text-white">
+                  {item.label}
+                </Link>
+              </li>
+            ))}
             <li>
               <Link href="/donate" className="text-white/75 transition-colors hover:text-white">
                 Give / Donate
-              </Link>
-            </li>
-            <li>
-              <Link href="/portal" className="text-white/75 transition-colors hover:text-white">
-                Member Portal
               </Link>
             </li>
           </ul>
@@ -87,11 +93,15 @@ export function SiteFooter() {
       <div className="border-t border-white/10">
         <div className="container-site flex flex-col items-center justify-between gap-3 py-5 text-xs text-white/50 sm:flex-row">
           <p>
-            © {year} {site.name}. All rights reserved.
-          </p>
-          <p>
-            All content on this website is the property of {site.name} and may not be reproduced
-            without permission.
+            © {year} {site.name}. All rights reserved.{" "}
+            <a
+              href="https://globalspaceweb.co.zw"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-gold-400 transition-colors hover:text-gold-300"
+            >
+              Developed and Powered By Global Space Web
+            </a>
           </p>
         </div>
       </div>

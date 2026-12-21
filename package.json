@@ -12,6 +12,8 @@
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "gray-matter": "^4.0.3",
+    "imapflow": "^2.15.1",
+    "mailparser": "^3.15.7",
     "marked": "^18.4.2",
     "next": "16.5.3",
     "nodemailer": "^10.6.8",

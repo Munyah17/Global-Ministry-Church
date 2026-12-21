@@ -1,17 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { isAdmin } from "@/lib/auth";
+import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
-async function serviceOrFail() {
-  if (!(await isAdmin())) throw new Error("Unauthorised");
+async function serviceOrFail(min: AdminRole = "admin") {
+  const role = await adminRole();
+  if (!roleAtLeast(role, min)) throw new Error("Unauthorised");
   if (!serviceConfigured()) throw new Error("Supabase service key not configured");
   return createServiceSupabase();
 }
 
 export async function createAnnouncement(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("editor");
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
   await sb.from("announcements").insert({
@@ -22,13 +23,13 @@ export async function createAnnouncement(formData: FormData) {
 }
 
 export async function deleteAnnouncement(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("editor");
   await sb.from("announcements").delete().eq("id", Number(formData.get("id")));
   revalidatePath("/admin/announcements");
 }
 
 export async function recordGiving(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("admin");
   const amount = Number(formData.get("amount"));
   const memberId = String(formData.get("member_id") ?? "");
   if (!memberId || !Number.isFinite(amount) || amount <= 0) return;
@@ -43,13 +44,13 @@ export async function recordGiving(formData: FormData) {
 }
 
 export async function deleteGiving(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("admin");
   await sb.from("giving").delete().eq("id", Number(formData.get("id")));
   revalidatePath("/admin/giving");
 }
 
 export async function createSermon(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("editor");
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
   await sb.from("sermons").insert({
@@ -63,18 +64,20 @@ export async function createSermon(formData: FormData) {
 }
 
 export async function deleteSermon(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("editor");
   await sb.from("sermons").delete().eq("id", Number(formData.get("id")));
   revalidatePath("/admin/sermons");
 }
 
-export async function toggleMemberAdmin(formData: FormData) {
-  const sb = await serviceOrFail();
+/** Set a member's portal role; keeps is_admin in sync for v1 compatibility. */
+export async function setMemberRole(formData: FormData) {
+  const sb = await serviceOrFail("admin");
   const id = String(formData.get("id") ?? "");
-  if (!id) return;
+  const role = String(formData.get("role") ?? "");
+  if (!id || !["member", "editor", "admin"].includes(role)) return;
   await sb
     .from("profiles")
-    .update({ is_admin: formData.get("make_admin") === "true" })
+    .update({ role, is_admin: role === "admin" })
     .eq("id", id);
   revalidatePath("/admin/members");
 }

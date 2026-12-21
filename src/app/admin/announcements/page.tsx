@@ -3,12 +3,14 @@ import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
+import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 export default async function AnnouncementsPage() {
+  const role = (await adminRole()) ?? "editor";
   return (
     <AdminGuard>
-      <AdminNav />
+      <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Announcements</h1>
         <p className="mt-1 text-sm text-navy-700/75">

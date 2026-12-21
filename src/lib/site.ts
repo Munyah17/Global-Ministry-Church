@@ -1,38 +1,164 @@
 export const site = {
-  name: "Global Ministry Church",
-  tagline: "Raising a people of faith, hope and love.",
+  name: "Talitha Cumi Global Ministries",
+  shortName: "Talitha Cumi",
+  tagline: "Little girl, I say to you, arise.",
+  motto: "Arise in Christ. Grow in Faith. Advance the Kingdom.",
+  subtitle:
+    "Transforming lives through biblical truths — anchoring men and women in Christ.",
   description:
-    "Global Ministry Church is a Christ-centred family committed to worship, the Word, and transforming our community with the love of Jesus.",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://globalministrychurch.org",
-  email: process.env.CONTACT_EMAIL ?? "info@globalministrychurch.org",
+    "Talitha Cumi Global Ministries anchors men and women in Christ and transforms lives through biblical truths under the guidance of the Holy Spirit, as a Five-Fold Ministry instituted by Yeshua, Jesus (Ephesians 4:11).",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://talithacumi.org",
+  email: process.env.CONTACT_EMAIL ?? "info@talithacumi.org",
   phone: "+263 71 234 5678",
   address: "123 Grace Avenue, Harare, Zimbabwe",
   serviceTimes: [
     { name: "Sunday Celebration Service", time: "Sundays · 9:00 AM" },
+    { name: "Power Hour — Preaching & Teaching", time: "Mondays · 8:00–9:00 PM" },
     { name: "Midweek Word & Prayer", time: "Wednesdays · 6:00 PM" },
     { name: "All-Night Vigil", time: "Last Friday of the month · 10:00 PM" },
   ],
   socials: [
-    { id: "facebook", label: "Facebook", href: "https://facebook.com/globalministrychurch" },
-    { id: "instagram", label: "Instagram", href: "https://instagram.com/globalministrychurch" },
-    { id: "twitter", label: "Twitter / X", href: "https://x.com/globalminchurch" },
-    { id: "tiktok", label: "TikTok", href: "https://tiktok.com/@globalministrychurch" },
-    { id: "linkedin", label: "LinkedIn", href: "https://linkedin.com/company/global-ministry-church" },
+    { id: "facebook", label: "Facebook", href: "https://facebook.com/talithacumi" },
+    { id: "whatsapp", label: "WhatsApp", href: "https://wa.me/263712345678" },
+    { id: "instagram", label: "Instagram", href: "https://instagram.com/talithacumi" },
+    { id: "twitter", label: "Twitter / X", href: "https://x.com/talithacumi" },
+    { id: "tiktok", label: "TikTok", href: "https://tiktok.com/@talithacumi" },
+    { id: "linkedin", label: "LinkedIn", href: "https://linkedin.com/company/talitha-cumi-global-ministries" },
   ],
   nav: [
     { label: "Home", href: "/" },
     { label: "About Us", href: "/about" },
     { label: "Our Ministries", href: "/ministries" },
+    { label: "School of Ministry", href: "/school" },
     { label: "News & Events", href: "/news" },
     { label: "Blog", href: "/blog" },
     { label: "Contact Us", href: "/contact" },
   ],
+  // Secondary "Grow" menu (dropdown in the header, flat in the mobile menu).
+  navGrow: [
+    { label: "Power Hour", href: "/power-hour" },
+    { label: "Daily Devotion", href: "/devotions" },
+    { label: "Healing & Prayer", href: "/healing" },
+    { label: "Member Portal", href: "/portal" },
+  ],
   bankTransfer: {
     bank: "Steward Bank",
-    accountName: "Global Ministry Church",
+    accountName: "Talitha Cumi Global Ministries",
     accountNumber: "1001234567",
     branch: "Harare Main",
     swift: "STBLZWHX",
+  },
+  // Where donors send proof of payment after a direct transfer.
+  proofOfPayment: {
+    whatsapp: "https://wa.me/263712345678",
+    email: process.env.CONTACT_EMAIL ?? "info@talithacumi.org",
+    note: "Send your proof of payment (screenshot, receipt or reference) with your name and what the gift is for.",
+  },
+  // Direct-transfer options shown on /donate when no payment_methods rows exist.
+  directTransfers: [
+    {
+      id: "ecocash",
+      label: "EcoCash",
+      steps: [
+        "Open your EcoCash menu (*151#) or the EcoCash app.",
+        "Choose “Send Money” / “Pay Merchant”.",
+        "Send to the ministry EcoCash number shown by the office.",
+        "Use your name + “Offering” or “Tithe” as the reference.",
+      ],
+    },
+    {
+      id: "innbucks",
+      label: "InnBucks",
+      steps: [
+        "Open the InnBucks app (or dial *569#).",
+        "Choose “Send Money” and enter the ministry's wallet number.",
+        "Confirm the amount and keep the confirmation SMS.",
+      ],
+    },
+    {
+      id: "bank",
+      label: "Bank Transfer",
+      steps: [
+        "Transfer to the bank account below from your banking app or branch.",
+        "Use your name + “Offering” or “Tithe” as the transfer reference.",
+        "Keep the transfer receipt as proof of payment.",
+      ],
+    },
+  ],
+  leadership: [
+    {
+      role: "Founder & Visionary",
+      name: "Apostle Karen Chingwanangwana",
+      photo: "/leaders/apostle-karen-chingwanangwana.jpg",
+      contact: "",
+    },
+    { role: "Council of Elders", name: "Elder Phionah", contact: "" },
+    { role: "Secretary General", name: "WOG Laura Rwodzi", contact: "" },
+    { role: "Administrator", name: "Teacher Jabulani", contact: "" },
+  ],
+  // Photos for leaders/department heads & deputies, keyed by name.
+  peoplePhotos: {
+    "Apostle Karen Chingwanangwana": "/leaders/apostle-karen-chingwanangwana.jpg",
+    "Apostle Ococo": "/leaders/apostle-ococo.png",
+    "Evangelist Esther Shonhiwa": "/leaders/evangelist-esther-shonhiwa.jpg",
+    "Pastor Margaret": "/leaders/pastor-margaret.png",
+    "Teacher Rose": "/leaders/teacher-rose.jpg",
+  } as Record<string, string>,
+  departments: [
+    { name: "Media & Communication", head: "Teacher Rose", deputy: "MOG Matthew" },
+    { name: "Healing & Deliverance", head: "Pastor Xoli", deputy: "Pastor Angela Mukuna" },
+    {
+      name: "Education / GSOM",
+      head: "Evangelist Esther Shonhiwa",
+      deputy: "Apostle Ococo & Prophetess Vivian",
+    },
+    { name: "Hospitality", head: "Pastor Margaret" },
+    { name: "Compassion", head: "Prophetess Trinidad" },
+    { name: "Intercession", head: "Pastor Thoko", deputy: "Evangelist Nokuthula" },
+    { name: "Country Representatives", head: "Evangelist Winnie", deputy: "Apostle Ococo" },
+    { name: "Evangelism", head: "Apostle Ococo" },
+  ],
+  enquiryContacts: [
+    { name: "Apostle Ococo", area: "General enquiries", contact: "Phone / WhatsApp — coming soon" },
+    { name: "Teacher Faith", area: "School of Ministry", contact: "Phone / WhatsApp — coming soon" },
+    { name: "Prophetess Vivian", area: "Intercessors", contact: "Phone / WhatsApp — coming soon" },
+  ],
+  // Global School of Ministry — static fallback content for /school when the
+  // school_programmes/school_intakes tables have no published rows yet.
+  school: {
+    name: "Talitha Cumi Global School of Ministry",
+    shortName: "GSOM",
+    enrolEmail: process.env.CONTACT_EMAIL ?? "info@talithacumi.org",
+    badges: ["100% online", "Self-paced", "Under mentorship", "Open to all believers"],
+    defaultProgrammes: [
+      {
+        title: "Certificate in Theology",
+        yearLabel: "Year 1 · Pastoral training",
+        duration: "1 year",
+        description:
+          "Ten modules covering the ground a believer needs underfoot before teaching or leading anyone else. Taught online, at your own pace, under mentorship — the first year of formation toward serving as a pastor.",
+        modules: [
+          "Understanding Elohim",
+          "Understanding Yeshua Jesus",
+          "Holy Spirit",
+          "The Five Fold Ministries",
+          "Priesthood and Kingdoms",
+          "Seasons and Kingdoms",
+          "The 16 Fundamental Glorious Truths",
+          "The 9 Fundamental Cs",
+          "Marketplace Ministry",
+          "Women in Ministry",
+        ],
+      },
+      {
+        title: "Diploma in Theology",
+        yearLabel: "Year 2 · Continuing formation",
+        duration: "1 year",
+        description:
+          "The second year builds on the Certificate — deeper study, assessed assignments and supervised ministry practice for those called further.",
+        modules: [],
+      },
+    ],
   },
   ministries: [
     {
@@ -86,4 +212,4 @@ export const site = {
   ],
 };
 
-export type SocialId = "facebook" | "instagram" | "twitter" | "tiktok" | "linkedin";
+export type SocialId = "facebook" | "whatsapp" | "instagram" | "twitter" | "tiktok" | "linkedin";

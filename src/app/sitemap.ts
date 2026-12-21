@@ -3,7 +3,20 @@ import { getPosts } from "@/lib/posts";
 import { site } from "@/lib/site";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = ["", "/about", "/ministries", "/news", "/contact", "/donate"].map((p) => ({
+  const pages = [
+    "",
+    "/about",
+    "/ministries",
+    "/news",
+    "/contact",
+    "/donate",
+    "/school",
+    "/school/apply",
+    "/school/status",
+    "/power-hour",
+    "/devotions",
+    "/healing",
+  ].map((p) => ({
     url: `${site.url}${p}`,
     lastModified: new Date(),
   }));

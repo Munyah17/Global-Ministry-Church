@@ -3,6 +3,7 @@
 @theme {
   --font-sans: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+  --font-wordmark: var(--font-grotesk), var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
 
   --color-navy-50: #f4f6fa;
   --color-navy-100: #e4e9f2;
@@ -102,6 +103,18 @@ body {
 }
 .article-body strong {
   @apply font-semibold text-navy-950;
+}
+.article-body table {
+  @apply my-6 w-full border-collapse text-sm;
+}
+.article-body th {
+  @apply bg-navy-950 px-4 py-2.5 text-left text-xs font-bold uppercase tracking-widest text-gold-400 first:rounded-tl-lg last:rounded-tr-lg;
+}
+.article-body td {
+  @apply border-b border-navy-100 px-4 py-3 align-top;
+}
+.article-body tr:nth-child(even) td {
+  @apply bg-navy-50/60;
 }
 
 }

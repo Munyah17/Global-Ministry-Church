@@ -91,7 +91,7 @@ export function DonateForm({ enabled }: { enabled: Record<Method, boolean> }) {
             disabled={!enabled.paynow}
             onClick={() => setMethod("paynow")}
             title="Paynow"
-            subtitle="EcoCash · InnBucks · ZimSwitch"
+            subtitle="EcoCash · InnBucks · Omari · OneMoney · USSD"
           />
         </div>
         {!enabled[method] && (

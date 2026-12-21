@@ -1,12 +1,21 @@
 import Link from "next/link";
 import { Hero } from "@/components/hero";
-import { ArrowRightIcon, BibleIcon, CheckIcon, ClockIcon, HeartIcon, MapPinIcon, MinistryIcon } from "@/components/icons";
-import { PostCard } from "@/components/post-card";
+import { ArrowRightIcon, BibleIcon, CalendarIcon, CheckIcon, ClockIcon, HeartIcon, MapPinIcon, MinistryIcon } from "@/components/icons";
+import { PostCard, formatDate } from "@/components/post-card";
+import { getProgrammes, getUpcomingEvents } from "@/lib/content";
 import { getPosts } from "@/lib/posts";
 import { site } from "@/lib/site";
 
-export default function Home() {
+export default async function Home() {
   const latestPosts = getPosts().slice(0, 3);
+  const [events, programmes] = await Promise.all([getUpcomingEvents(3), getProgrammes()]);
+  const serviceTimes =
+    programmes.length > 0
+      ? programmes.map((p) => ({
+          name: p.title,
+          time: [p.day_label, p.time_label].filter(Boolean).join(" · "),
+        }))
+      : site.serviceTimes;
 
   return (
     <>
@@ -23,7 +32,7 @@ export default function Home() {
             </p>
           </div>
           <div className="grid gap-6 sm:grid-cols-3">
-          {site.serviceTimes.map((s) => (
+          {serviceTimes.map((s) => (
             <div key={s.name} className="flex items-start gap-3">
               <span className="mt-0.5 text-gold-600">
                 <ClockIcon className="h-5 w-5" />
@@ -43,19 +52,19 @@ export default function Home() {
         <div>
           <p className="eyebrow">Who we are</p>
           <h2 className="font-display mt-3 text-3xl font-bold leading-tight text-navy-950 sm:text-4xl">
-            One church family, sent to the nations.
+            A company that keeps watch.
           </h2>
           <p className="mt-5 leading-relaxed text-navy-800/90">
-            For years, {site.name} has been a lighthouse in our city — a place where the Gospel of
-            Jesus Christ is preached with clarity, worship flows from the heart, and the Holy Spirit
-            transforms lives. Whether you are exploring faith for the first time, returning to God,
-            or looking for a church to call home — there is a seat saved for you.
+            {site.name} is a global ministry built around intercession. Our intercessors take the
+            prayer watches in turns, so that the hours of the day and night are covered and nobody
+            stands alone. What began as a circle of intercessors now reaches believers across more
+            than 18 nations, and has grown to carry teaching as well as prayer.
           </p>
           <ul className="mt-6 space-y-3">
             {[
-              "Jesus Christ is Lord — salvation by grace through faith",
-              "The Bible is our foundation — God's living Word",
-              "Every person matters to God — you are welcome here",
+              "A ministry of intercession — the watches kept in turn",
+              "Rooted in the Word — taught at depth, shared daily",
+              "Not a replacement for your local assembly — we strengthen it",
             ].map((b) => (
               <li key={b} className="flex items-start gap-3 text-sm font-medium text-navy-900">
                 <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-gold-100">
@@ -97,7 +106,7 @@ export default function Home() {
       <section className="bg-navy-950 text-white">
         <div className="container-site py-16 sm:py-24">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="eyebrow !text-gold-400">Anchored in Christ</p>
+            <p className="eyebrow !text-gold-400">Arise · Grow · Advance</p>
             <h2 className="font-display mt-3 text-3xl font-bold sm:text-4xl">
               Built on the Rock.
             </h2>
@@ -106,31 +115,25 @@ export default function Home() {
               man who built his house on the rock.” — Matthew 7:24
             </p>
           </div>
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-10">
+          <div className="mt-12 grid gap-6 sm:grid-cols-3 lg:gap-10">
             {[
               {
-                icon: <MinistryIcon name="music" />,
-                title: "Worship",
-                desc: "Lifting high the name of Jesus in Spirit and in truth.",
-                verse: "John 4:24",
+                icon: <MinistryIcon name="prayer" />,
+                title: "Intercession",
+                desc: "Watches kept in turn, with prayer sequences given as training so that a new intercessor is never left to improvise.",
+                verse: "Psalm 91",
               },
               {
                 icon: <BibleIcon className="h-7 w-7" />,
-                title: "The Word",
-                desc: "Grounded in Scripture — taught with clarity, lived with conviction.",
-                verse: "2 Timothy 3:16",
-              },
-              {
-                icon: <MinistryIcon name="prayer" />,
-                title: "Prayer",
-                desc: "A house of prayer for all people — standing in the gap together.",
-                verse: "Isaiah 56:7",
+                title: "Teaching",
+                desc: "Scripture taught at depth — the Certificate in Theology, written studies and devotionals shared with the wider group.",
+                verse: "Ephesians 4:11",
               },
               {
                 icon: <MinistryIcon name="outreach" />,
-                title: "Mission",
-                desc: "Sent into our city and the nations to make disciples of Jesus.",
-                verse: "Matthew 28:19",
+                title: "Sending",
+                desc: "Believers equipped for the marketplace and for ministry, under mentorship rather than left to work it out alone.",
+                verse: "Mark 16:15",
               },
             ].map((p) => (
               <div
@@ -185,6 +188,84 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* Daily rhythms — devotions, Power Hour, prayer */}
+      <section className="container-site pb-4 pt-2 sm:pb-6">
+        <div className="grid gap-5 sm:grid-cols-3">
+          {[
+            {
+              href: "/devotions",
+              title: "Daily Devotion",
+              desc: "Scripture, a word for the day and prayer points — shared every day with our intercessors.",
+              cta: "Read today's devotion",
+            },
+            {
+              href: "/power-hour",
+              title: "Power Hour",
+              desc: "Preaching and teaching every Monday, 8:00–9:00 PM. Catch up on past sessions with audio and posters.",
+              cta: "Listen to sessions",
+            },
+            {
+              href: "/healing",
+              title: "Healing & Prayer",
+              desc: "Send a prayer request to the Healing & Deliverance team and pray the week's intercession points.",
+              cta: "Send a request",
+            },
+          ].map((c) => (
+            <Link key={c.href} href={c.href} className="card group p-6 transition-shadow hover:shadow-md">
+              <p className="eyebrow">{c.title}</p>
+              <p className="mt-2 text-sm leading-relaxed text-navy-700/85">{c.desc}</p>
+              <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-gold-700 group-hover:text-gold-600">
+                {c.cta} <ArrowRightIcon className="h-4 w-4" />
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Upcoming events (managed in the admin dashboard) */}
+      {events.length > 0 && (
+        <section className="container-site pb-4 pt-2 sm:pb-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow">Mark your calendar</p>
+              <h2 className="font-display mt-3 text-3xl font-bold text-navy-950 sm:text-4xl">
+                Upcoming events
+              </h2>
+            </div>
+            <Link
+              href="/news"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-gold-700 hover:text-gold-600"
+            >
+              All news &amp; events <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+          </div>
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {events.map((ev) => (
+              <div key={ev.id} className="card p-6">
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-gold-100 text-gold-700">
+                  <CalendarIcon className="h-6 w-6" />
+                </span>
+                <h3 className="mt-4 font-semibold text-navy-950">{ev.title}</h3>
+                <p className="mt-1 text-sm font-medium text-gold-700">
+                  {formatDate(ev.event_date)}
+                  {ev.start_time && ` · ${ev.start_time}`}
+                </p>
+                {ev.location && (
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-navy-700/80">
+                    <MapPinIcon className="h-4 w-4 shrink-0 text-gold-600" /> {ev.location}
+                  </p>
+                )}
+                {ev.description && (
+                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-navy-700/85">
+                    {ev.description}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Latest news */}
       <section className="container-site py-16 sm:py-24">

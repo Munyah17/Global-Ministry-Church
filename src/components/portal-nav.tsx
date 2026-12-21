@@ -8,6 +8,7 @@ import { LogoMark } from "./icons";
 
 const links = [
   { href: "/portal", label: "Dashboard" },
+  { href: "/portal/school", label: "School" },
   { href: "/portal/sermons", label: "Sermons" },
   { href: "/portal/giving", label: "Giving" },
   { href: "/portal/profile", label: "Profile" },

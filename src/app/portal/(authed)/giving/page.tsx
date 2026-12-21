@@ -42,7 +42,7 @@ export default async function GivingPage() {
             </div>
             {(giving ?? []).length === 0 ? (
               <p className="mt-4 text-sm text-navy-700/75">
-                No giving recorded yet. Records are added by the church office when you give.
+                No giving recorded yet. Records are added by the ministry office when you give.
               </p>
             ) : (
               <table className="mt-4 w-full text-left text-sm">

@@ -1,12 +1,12 @@
 ---
 title: "Welcome to Our New Website"
-excerpt: "We're excited to launch our new online home — a place to stay connected with everything happening at Global Ministry Church."
+excerpt: "We're excited to launch our new online home — a place to stay connected with everything happening at Talitha Cumi Global Ministries."
 date: "2026-12-14"
 category: "Announcement"
 published: true
 ---
 
-We are delighted to welcome you to the new Global Ministry Church website! This site is your front door to everything happening in our church family.
+We are delighted to welcome you to the new Talitha Cumi Global Ministries website! This site is your front door to everything happening in our ministry family.
 
 ## What you'll find here
 

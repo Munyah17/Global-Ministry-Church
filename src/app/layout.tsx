@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Lexend } from "next/font/google";
+import { Lexend, Space_Grotesk } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { site } from "@/lib/site";
@@ -7,6 +7,12 @@ import "./globals.css";
 
 const lexend = Lexend({
   variable: "--font-lexend",
+  subsets: ["latin"],
+});
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-grotesk",
+  weight: ["500", "600", "700"],
   subsets: ["latin"],
 });
 
@@ -18,12 +24,13 @@ export const metadata: Metadata = {
   },
   description: site.description,
   keywords: [
-    "church",
-    "Global Ministry Church",
+    "ministry",
+    "Talitha Cumi",
+    "Talitha Cumi Global Ministries",
     "worship",
     "sermons",
-    "ministries",
-    "Harare church",
+    "five-fold ministry",
+    "Mark 5:41",
   ],
   openGraph: {
     type: "website",
@@ -41,7 +48,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Church",
+    "@type": "Organization",
     name: site.name,
     description: site.description,
     url: site.url,
@@ -52,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   };
 
   return (
-    <html lang="en" className={`${lexend.variable} h-full antialiased`}>
+    <html lang="en" className={`${lexend.variable} ${spaceGrotesk.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <script
           type="application/ld+json"

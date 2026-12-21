@@ -1,5 +1,5 @@
 -- ============================================================
--- Global Ministry Church — member portal schema
+-- Talitha Cumi Global Ministries — member portal schema
 -- Run this once in the Supabase SQL editor (or `supabase db query`).
 -- ============================================================
 
@@ -188,3 +188,853 @@ create policy "signups: member joins"
 create policy "signups: member or admin removes"
   on public.ministry_signups for delete to authenticated
   using ((select auth.uid()) = member_id or private.is_admin());
+
+-- ============================================================
+-- v2 — roles + admin-managed content (events, programmes,
+-- media, donations, payment methods, site settings).
+-- Safe to run on an existing v1 database.
+-- ============================================================
+
+-- ---------- member roles ----------
+alter table public.profiles
+  add column if not exists role text not null default 'member'
+  check (role in ('member','editor','admin'));
+
+update public.profiles set role = 'admin' where is_admin and role = 'member';
+
+-- Staff = editor or admin. Same no-recursion pattern as is_admin().
+create or replace function private.is_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select (p.is_admin or p.role in ('editor','admin'))
+       from public.profiles p where p.id = auth.uid()),
+    false
+  );
+$$;
+
+revoke execute on function private.is_staff() from public, anon;
+grant execute on function private.is_staff() to authenticated;
+
+-- is_admin() now honours the role column too (is_admin kept in sync by admin actions).
+create or replace function private.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select (p.is_admin or p.role = 'admin')
+       from public.profiles p where p.id = auth.uid()),
+    false
+  );
+$$;
+
+revoke execute on function private.is_admin() from public, anon;
+grant execute on function private.is_admin() to authenticated;
+
+-- Members may edit their own profile but may never grant themselves a role/flag.
+drop policy if exists "profiles: update own" on public.profiles;
+create policy "profiles: update own"
+  on public.profiles for update to authenticated
+  using ((select auth.uid()) = id)
+  with check ((select auth.uid()) = id and is_admin = false and role = 'member');
+
+-- ---------- events ----------
+create table if not exists public.events (
+  id          bigint generated always as identity primary key,
+  title       text not null,
+  event_date  date not null,
+  start_time  text not null default '',
+  end_time    text not null default '',
+  location    text not null default '',
+  description text not null default '',
+  image_url   text not null default '',
+  published   boolean not null default false,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.events enable row level security;
+
+create policy "events: public reads published, staff reads all"
+  on public.events for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "events: staff write"
+  on public.events for insert to authenticated
+  with check (private.is_staff());
+
+create policy "events: staff update"
+  on public.events for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "events: staff delete"
+  on public.events for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- programmes (recurring schedule) ----------
+create table if not exists public.programmes (
+  id          bigint generated always as identity primary key,
+  title       text not null,
+  day_label   text not null default '',
+  time_label  text not null default '',
+  description text not null default '',
+  sort_order  integer not null default 0,
+  published   boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.programmes enable row level security;
+
+create policy "programmes: public reads published, staff reads all"
+  on public.programmes for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "programmes: staff write"
+  on public.programmes for insert to authenticated
+  with check (private.is_staff());
+
+create policy "programmes: staff update"
+  on public.programmes for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "programmes: staff delete"
+  on public.programmes for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- media (images + videos) ----------
+create table if not exists public.media (
+  id          bigint generated always as identity primary key,
+  kind        text not null default 'image' check (kind in ('image','video')),
+  title       text not null,
+  url         text not null,
+  caption     text not null default '',
+  published   boolean not null default true,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.media enable row level security;
+
+create policy "media: public reads published, staff reads all"
+  on public.media for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "media: staff write"
+  on public.media for insert to authenticated
+  with check (private.is_staff());
+
+create policy "media: staff update"
+  on public.media for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "media: staff delete"
+  on public.media for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- donations (all gifts incl. online checkouts; admin only) ----------
+create table if not exists public.donations (
+  id          bigint generated always as identity primary key,
+  donor_name  text not null default '',
+  donor_email text not null default '',
+  amount      numeric(12,2) not null check (amount > 0),
+  currency    text not null default 'USD',
+  method      text not null default 'other',
+  reference   text not null default '',
+  status      text not null default 'received' check (status in ('pending','received','refunded')),
+  note        text not null default '',
+  received_at date not null default current_date,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.donations enable row level security;
+
+create policy "donations: admin reads"
+  on public.donations for select to authenticated
+  using (private.is_admin());
+
+create policy "donations: admin write"
+  on public.donations for insert to authenticated
+  with check (private.is_admin());
+
+create policy "donations: admin update"
+  on public.donations for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "donations: admin delete"
+  on public.donations for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- payment methods (shown on /donate) ----------
+create table if not exists public.payment_methods (
+  id          bigint generated always as identity primary key,
+  label       text not null,
+  kind        text not null default 'other' check (kind in ('bank','card','mobile','other')),
+  details     text not null default '',
+  enabled     boolean not null default true,
+  sort_order  integer not null default 0,
+  created_at  timestamptz not null default now()
+);
+
+alter table public.payment_methods enable row level security;
+
+create policy "payment_methods: public reads enabled, admin reads all"
+  on public.payment_methods for select to anon, authenticated
+  using (enabled or private.is_admin());
+
+create policy "payment_methods: admin write"
+  on public.payment_methods for insert to authenticated
+  with check (private.is_admin());
+
+create policy "payment_methods: admin update"
+  on public.payment_methods for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "payment_methods: admin delete"
+  on public.payment_methods for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- site settings (key/value; admin only) ----------
+create table if not exists public.site_settings (
+  key         text primary key,
+  value       text not null default '',
+  description text not null default '',
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;
+
+create policy "site_settings: admin reads"
+  on public.site_settings for select to authenticated
+  using (private.is_admin());
+
+create policy "site_settings: admin write"
+  on public.site_settings for insert to authenticated
+  with check (private.is_admin());
+
+create policy "site_settings: admin update"
+  on public.site_settings for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "site_settings: admin delete"
+  on public.site_settings for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- widen content writes to staff (was admin-only in v1) ----------
+drop policy if exists "announcements: admins write" on public.announcements;
+create policy "announcements: staff write"
+  on public.announcements for insert to authenticated
+  with check (private.is_staff());
+
+drop policy if exists "sermons: admins write" on public.sermons;
+create policy "sermons: staff write"
+  on public.sermons for insert to authenticated
+  with check (private.is_staff());
+
+-- ============================================================
+-- v3 — leadership, devotions, Power Hour, prayer/healing,
+-- and the Global School of Ministry (GSOM).
+-- Safe to run on an existing v2 database.
+-- ============================================================
+
+-- ---------- leaders (public "Our leadership" cards) ----------
+create table if not exists public.leaders (
+  id          bigint generated always as identity primary key,
+  name        text not null,
+  role        text not null default '',
+  photo_url   text not null default '',
+  contact     text not null default '',
+  bio         text not null default '',
+  sort_order  integer not null default 0,
+  published   boolean not null default true,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.leaders enable row level security;
+
+create policy "leaders: public reads published, staff reads all"
+  on public.leaders for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "leaders: staff write"
+  on public.leaders for insert to authenticated
+  with check (private.is_staff());
+
+create policy "leaders: staff update"
+  on public.leaders for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "leaders: staff delete"
+  on public.leaders for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- devotions (daily intercession reading) ----------
+create table if not exists public.devotions (
+  id            bigint generated always as identity primary key,
+  devotion_date date not null unique,
+  title         text not null,
+  scripture     text not null default '',
+  body          text not null default '',
+  prayer_points text not null default '',
+  published     boolean not null default true,
+  created_at    timestamptz not null default now()
+);
+
+alter table public.devotions enable row level security;
+
+create policy "devotions: public reads published, staff reads all"
+  on public.devotions for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "devotions: staff write"
+  on public.devotions for insert to authenticated
+  with check (private.is_staff());
+
+create policy "devotions: staff update"
+  on public.devotions for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "devotions: staff delete"
+  on public.devotions for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- power hour (Mondays 20:00–21:00 sessions) ----------
+create table if not exists public.power_hours (
+  id           bigint generated always as identity primary key,
+  title        text not null,
+  session_date date not null,
+  speaker      text not null default '',
+  description  text not null default '',
+  poster_url   text not null default '',
+  audio_url    text not null default '',
+  video_url    text not null default '',
+  published    boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+alter table public.power_hours enable row level security;
+
+create policy "power_hours: public reads published, staff reads all"
+  on public.power_hours for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "power_hours: staff write"
+  on public.power_hours for insert to authenticated
+  with check (private.is_staff());
+
+create policy "power_hours: staff update"
+  on public.power_hours for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "power_hours: staff delete"
+  on public.power_hours for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- prayer points (intercession agendas) ----------
+create table if not exists public.prayer_points (
+  id         bigint generated always as identity primary key,
+  title      text not null,
+  points     text not null default '',
+  sort_order integer not null default 0,
+  published  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.prayer_points enable row level security;
+
+create policy "prayer_points: public reads published, staff reads all"
+  on public.prayer_points for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "prayer_points: staff write"
+  on public.prayer_points for insert to authenticated
+  with check (private.is_staff());
+
+create policy "prayer_points: staff update"
+  on public.prayer_points for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "prayer_points: staff delete"
+  on public.prayer_points for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- prayer requests (anyone submits, admins pastor them) ----------
+create table if not exists public.prayer_requests (
+  id         bigint generated always as identity primary key,
+  name       text not null,
+  email      text not null default '',
+  phone      text not null default '',
+  request    text not null,
+  private    boolean not null default false,
+  status     text not null default 'new' check (status in ('new','praying','answered')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.prayer_requests enable row level security;
+
+create policy "prayer_requests: anyone submits"
+  on public.prayer_requests for insert to anon, authenticated
+  with check (true);
+
+create policy "prayer_requests: admin reads"
+  on public.prayer_requests for select to authenticated
+  using (private.is_admin());
+
+create policy "prayer_requests: admin update"
+  on public.prayer_requests for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "prayer_requests: admin delete"
+  on public.prayer_requests for delete to authenticated
+  using (private.is_admin());
+
+-- ============================================================
+-- Global School of Ministry (GSOM)
+-- ============================================================
+
+-- ---------- programmes (Year 1 certificate, Year 2 diploma, …) ----------
+create table if not exists public.school_programmes (
+  id             bigint generated always as identity primary key,
+  title          text not null,
+  year_label     text not null default '',
+  duration_label text not null default '',
+  description    text not null default '',
+  tuition_note   text not null default '',
+  sort_order     integer not null default 0,
+  published      boolean not null default true,
+  created_at     timestamptz not null default now()
+);
+
+alter table public.school_programmes enable row level security;
+
+create policy "school_programmes: public reads published, staff reads all"
+  on public.school_programmes for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "school_programmes: staff write"
+  on public.school_programmes for insert to authenticated
+  with check (private.is_staff());
+
+create policy "school_programmes: staff update"
+  on public.school_programmes for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "school_programmes: staff delete"
+  on public.school_programmes for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- modules (syllabus per programme) ----------
+create table if not exists public.school_modules (
+  id           bigint generated always as identity primary key,
+  programme_id bigint not null references public.school_programmes (id) on delete cascade,
+  title        text not null,
+  summary      text not null default '',
+  sort_order   integer not null default 0,
+  created_at   timestamptz not null default now()
+);
+
+alter table public.school_modules enable row level security;
+
+create policy "school_modules: public reads via published programme, staff reads all"
+  on public.school_modules for select to anon, authenticated
+  using (
+    private.is_staff() or exists (
+      select 1 from public.school_programmes p
+      where p.id = programme_id and p.published
+    )
+  );
+
+create policy "school_modules: staff write"
+  on public.school_modules for insert to authenticated
+  with check (private.is_staff());
+
+create policy "school_modules: staff update"
+  on public.school_modules for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "school_modules: staff delete"
+  on public.school_modules for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- intakes ----------
+create table if not exists public.school_intakes (
+  id        bigint generated always as identity primary key,
+  label     text not null,
+  opens_on  date,
+  closes_on date,
+  venue     text not null default '',
+  status    text not null default 'upcoming' check (status in ('upcoming','open','closed')),
+  notes     text not null default '',
+  created_at timestamptz not null default now()
+);
+
+alter table public.school_intakes enable row level security;
+
+create policy "school_intakes: public reads"
+  on public.school_intakes for select to anon, authenticated
+  using (true);
+
+create policy "school_intakes: staff write"
+  on public.school_intakes for insert to authenticated
+  with check (private.is_staff());
+
+create policy "school_intakes: staff update"
+  on public.school_intakes for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "school_intakes: staff delete"
+  on public.school_intakes for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- updates (graduations, announcements, venue notices) ----------
+create table if not exists public.school_updates (
+  id         bigint generated always as identity primary key,
+  kind       text not null default 'announcement' check (kind in ('announcement','graduation','intake','venue')),
+  title      text not null,
+  body       text not null default '',
+  event_date date,
+  published  boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+alter table public.school_updates enable row level security;
+
+create policy "school_updates: public reads published, staff reads all"
+  on public.school_updates for select to anon, authenticated
+  using (published or private.is_staff());
+
+create policy "school_updates: staff write"
+  on public.school_updates for insert to authenticated
+  with check (private.is_staff());
+
+create policy "school_updates: staff update"
+  on public.school_updates for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "school_updates: staff delete"
+  on public.school_updates for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- applications ----------
+create table if not exists public.school_applications (
+  id            bigint generated always as identity primary key,
+  reference     text not null unique,
+  full_name     text not null,
+  email         text not null,
+  phone         text not null default '',
+  church        text not null default '',
+  programme_id  bigint references public.school_programmes (id) on delete set null,
+  intake_id     bigint references public.school_intakes (id) on delete set null,
+  statement     text not null default '',
+  status        text not null default 'submitted'
+                check (status in ('submitted','reviewing','accepted','waitlisted','rejected')),
+  decision_note text not null default '',
+  decided_at    timestamptz,
+  applicant_id  uuid references public.profiles (id) on delete set null,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+alter table public.school_applications enable row level security;
+
+create policy "school_applications: anyone applies"
+  on public.school_applications for insert to anon, authenticated
+  with check (true);
+
+create policy "school_applications: applicant reads own, admin reads all"
+  on public.school_applications for select to authenticated
+  using ((select auth.uid()) = applicant_id or private.is_admin());
+
+create policy "school_applications: admin update"
+  on public.school_applications for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "school_applications: admin delete"
+  on public.school_applications for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- students (enrolled — linked to a portal account) ----------
+create table if not exists public.school_students (
+  id             bigint generated always as identity primary key,
+  user_id        uuid not null unique references public.profiles (id) on delete cascade,
+  application_id bigint references public.school_applications (id) on delete set null,
+  programme_id   bigint references public.school_programmes (id) on delete set null,
+  intake_id      bigint references public.school_intakes (id) on delete set null,
+  student_number text not null default '',
+  status         text not null default 'active'
+                 check (status in ('active','deferred','graduated','withdrawn')),
+  enrolled_on    date not null default current_date,
+  created_at     timestamptz not null default now()
+);
+
+alter table public.school_students enable row level security;
+
+create policy "school_students: student reads own, admin reads all"
+  on public.school_students for select to authenticated
+  using ((select auth.uid()) = user_id or private.is_admin());
+
+create policy "school_students: admin write"
+  on public.school_students for insert to authenticated
+  with check (private.is_admin());
+
+create policy "school_students: admin update"
+  on public.school_students for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "school_students: admin delete"
+  on public.school_students for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- materials (notes & reading for enrolled students) ----------
+create table if not exists public.school_materials (
+  id           bigint generated always as identity primary key,
+  programme_id bigint references public.school_programmes (id) on delete cascade,
+  module_id    bigint references public.school_modules (id) on delete set null,
+  kind         text not null default 'note' check (kind in ('note','link','document')),
+  title        text not null,
+  body         text not null default '',
+  url          text not null default '',
+  published    boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+alter table public.school_materials enable row level security;
+
+create policy "school_materials: members read published, staff reads all"
+  on public.school_materials for select to authenticated
+  using (published or private.is_staff());
+
+create policy "school_materials: staff write"
+  on public.school_materials for insert to authenticated
+  with check (private.is_staff());
+
+create policy "school_materials: staff update"
+  on public.school_materials for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+create policy "school_materials: staff delete"
+  on public.school_materials for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- results & assessments ----------
+create table if not exists public.school_results (
+  id         bigint generated always as identity primary key,
+  student_id bigint not null references public.school_students (id) on delete cascade,
+  module_id  bigint references public.school_modules (id) on delete set null,
+  label      text not null,
+  grade      text not null default '',
+  note       text not null default '',
+  released   boolean not null default false,
+  awarded_on date not null default current_date,
+  created_at timestamptz not null default now()
+);
+
+alter table public.school_results enable row level security;
+
+create policy "school_results: student reads own released, admin reads all"
+  on public.school_results for select to authenticated
+  using (
+    private.is_admin() or (
+      released and exists (
+        select 1 from public.school_students s
+        where s.id = student_id and s.user_id = (select auth.uid())
+      )
+    )
+  );
+
+create policy "school_results: admin write"
+  on public.school_results for insert to authenticated
+  with check (private.is_admin());
+
+create policy "school_results: admin update"
+  on public.school_results for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "school_results: admin delete"
+  on public.school_results for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- awards (certificates, distinctions) ----------
+create table if not exists public.school_awards (
+  id         bigint generated always as identity primary key,
+  student_id bigint not null references public.school_students (id) on delete cascade,
+  title      text not null,
+  note       text not null default '',
+  awarded_on date not null default current_date,
+  created_at timestamptz not null default now()
+);
+
+alter table public.school_awards enable row level security;
+
+create policy "school_awards: student reads own, admin reads all"
+  on public.school_awards for select to authenticated
+  using (
+    private.is_admin() or exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+  );
+
+create policy "school_awards: admin write"
+  on public.school_awards for insert to authenticated
+  with check (private.is_admin());
+
+create policy "school_awards: admin delete"
+  on public.school_awards for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- fees (tuition records; online checkout logged as pending) ----------
+create table if not exists public.school_fees (
+  id         bigint generated always as identity primary key,
+  student_id bigint not null references public.school_students (id) on delete cascade,
+  amount     numeric(12,2) not null check (amount > 0),
+  currency   text not null default 'USD',
+  method     text not null default 'other',
+  reference  text not null default '',
+  status     text not null default 'pending' check (status in ('pending','received','waived')),
+  note       text not null default '',
+  paid_on    date not null default current_date,
+  created_at timestamptz not null default now()
+);
+
+alter table public.school_fees enable row level security;
+
+create policy "school_fees: student reads own, admin reads all"
+  on public.school_fees for select to authenticated
+  using (
+    private.is_admin() or exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+  );
+
+create policy "school_fees: student logs own pending payment"
+  on public.school_fees for insert to authenticated
+  with check (
+    status = 'pending' and exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+  );
+
+create policy "school_fees: admin write"
+  on public.school_fees for insert to authenticated
+  with check (private.is_admin());
+
+create policy "school_fees: admin update"
+  on public.school_fees for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+create policy "school_fees: admin delete"
+  on public.school_fees for delete to authenticated
+  using (private.is_admin());
+
+-- ============================================================
+-- v4 — super admin: rank above admin, single, undeletable.
+-- ============================================================
+
+alter table public.profiles
+  drop constraint if exists profiles_role_check;
+alter table public.profiles
+  add constraint profiles_role_check
+  check (role in ('member','editor','admin','super_admin'));
+
+alter table public.profiles
+  add column if not exists username text;
+create unique index if not exists profiles_username_key
+  on public.profiles (username) where username is not null;
+
+-- Staff/admin checks honour the new top rank.
+create or replace function private.is_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select (p.is_admin or p.role in ('editor','admin','super_admin'))
+       from public.profiles p where p.id = auth.uid()),
+    false
+  );
+$$;
+
+revoke execute on function private.is_staff() from public, anon;
+grant execute on function private.is_staff() to authenticated;
+
+create or replace function private.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(
+    (select (p.is_admin or p.role in ('admin','super_admin'))
+       from public.profiles p where p.id = auth.uid()),
+    false
+  );
+$$;
+
+revoke execute on function private.is_admin() from public, anon;
+grant execute on function private.is_admin() to authenticated;
+
+-- The super admin profile can never be deleted or demoted, and only
+-- one may ever exist. To transfer it deliberately, drop the
+-- protect_super_admin trigger first, then recreate it.
+create or replace function private.protect_super_admin()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if tg_op = 'DELETE' then
+    if old.role = 'super_admin' then
+      raise exception 'The super admin profile cannot be deleted';
+    end if;
+    return old;
+  end if;
+  if old.role = 'super_admin' and new.role <> 'super_admin' then
+    raise exception 'The super admin role cannot be changed';
+  end if;
+  if new.role = 'super_admin'
+     and (old.role is null or old.role <> 'super_admin')
+     and exists (select 1 from public.profiles
+                 where role = 'super_admin' and id <> new.id) then
+    raise exception 'Only one super admin may exist';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_super_admin on public.profiles;
+create trigger protect_super_admin
+  before delete or update on public.profiles
+  for each row execute function private.protect_super_admin();

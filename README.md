@@ -1,4 +1,4 @@
-# Global Ministry Church — Website
+# Talitha Cumi Global Ministries — Website
 
 Professional church website built with **Next.js, TypeScript & Tailwind CSS**.
 

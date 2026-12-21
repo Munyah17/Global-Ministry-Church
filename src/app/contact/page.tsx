@@ -51,6 +51,32 @@ export default function ContactPage() {
           </div>
 
           <div className="card p-7">
+            <h3 className="font-display text-lg font-bold text-navy-950">Speak to one of us</h3>
+            <p className="mt-1.5 text-xs text-navy-700/75">
+              For enrolment, the watches, or anything about the ministry:
+            </p>
+            <ul className="mt-4 space-y-4 text-sm">
+              {site.enquiryContacts.map((c) => (
+                <li key={c.area} className="flex items-start gap-3">
+                  {site.peoplePhotos[c.name] ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={site.peoplePhotos[c.name]}
+                      alt={c.name}
+                      className="h-10 w-10 shrink-0 rounded-full object-cover object-top ring-1 ring-gold-200"
+                    />
+                  ) : null}
+                  <div>
+                    <p className="font-semibold text-navy-950">{c.name}</p>
+                    <p className="text-gold-700">{c.area}</p>
+                    <p className="text-navy-700/70">{c.contact}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="card p-7">
             <h3 className="font-display text-lg font-bold text-navy-950">Service times</h3>
             <ul className="mt-4 space-y-3 text-sm">
               {site.serviceTimes.map((s) => (

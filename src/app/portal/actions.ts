@@ -68,3 +68,24 @@ export async function cancelPledge(formData: FormData) {
     .eq("status", "open");
   revalidatePath("/portal/giving");
 }
+
+/** Student logs a tuition payment they're about to make online (pending until the office confirms). */
+export async function logTuitionPayment(
+  studentId: number,
+  amount: number,
+  method: string,
+  reference: string
+) {
+  const { supabase } = await requireUser();
+  if (!Number.isFinite(amount) || amount <= 0) return;
+  // RLS restricts this to the student's own pending records.
+  await supabase.from("school_fees").insert({
+    student_id: studentId,
+    amount,
+    method,
+    reference,
+    status: "pending",
+    note: "Online checkout",
+  });
+  revalidatePath("/portal/school");
+}

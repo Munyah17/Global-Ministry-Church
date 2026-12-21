@@ -15,30 +15,30 @@ type Slide = {
 
 const SLIDES: Slide[] = [
   {
-    eyebrow: "Global Ministry Church",
-    titleA: "A place to belong.",
-    titleB: "Become who God called you.",
-    desc: "Join a family of believers growing in faith, serving our community and sharing the hope of Jesus Christ.",
-    cta1: { label: "Plan a visit", href: "/contact" },
-    checks: ["Sunday celebration", "Midweek prayer", "All-night vigil"],
+    eyebrow: "Talitha Cumi Global Ministries",
+    titleA: "Little girl, I say",
+    titleB: "to you, arise.",
+    desc: "Transforming lives through biblical truths — anchoring men and women in Christ.",
+    cta1: { label: "Join the family", href: "/contact" },
+    checks: ["Five-fold ministry", "18+ nations", "Est. 2018"],
   },
   {
-    eyebrow: "Upcoming event",
-    titleA: "Cross into the new year",
-    titleB: "in God's presence.",
-    desc: "Worship, the Word, testimony and thanksgiving — crossover service on 31 December. Come expecting a fresh word.",
-    cta1: { label: "All events", href: "/news" },
-    checks: ["31 Dec · 10:00 PM", "Main auditorium", "Free entry"],
+    eyebrow: "29–31 December 2026",
+    titleA: "Rise and",
+    titleB: "give thanks.",
+    desc: "A three-day fast of thanksgiving and consecration — ending with crossover prayer as we step into 2027.",
+    cta1: { label: "Event details", href: "/news/rise-and-give-thanks-2026" },
+    checks: ["Thanksgiving", "Consecration", "Crossover prayer"],
   },
 ];
 
 const SIDE_CARDS = [
   {
-    eyebrow: "Join us Sunday",
-    titleA: "Celebration",
-    titleB: "service.",
-    desc: "Every Sunday · 9:00 AM — come as you are.",
-    cta: { label: "Plan a visit", href: "/contact" },
+    eyebrow: "Word of the day",
+    titleA: "Daily",
+    titleB: "scripture.",
+    desc: "Daily scripture sharing & teachings for the family.",
+    cta: { label: "Read devotionals", href: "/blog" },
     overlay:
       "linear-gradient(150deg, rgba(12,21,38,0.88) 10%, rgba(12,21,38,0.45) 55%, rgba(201,162,39,0.35))",
     pos: "80% 30%",
@@ -90,7 +90,7 @@ export function Hero() {
               <p key={`e-${index}`} className="text-[0.65rem] font-bold uppercase tracking-[0.28em] text-gold-300">
                 {slide.eyebrow}
               </p>
-              <h1 className="font-display mt-3 max-w-xl text-[clamp(1.3rem,3.3vw,2.6rem)] font-extrabold leading-[1.05]">
+              <h1 className="font-display mt-3 max-w-xl text-[clamp(1.3rem,3.3vw,2.6rem)] font-extrabold leading-[1.15]">
                 <span className="min-[560px]:whitespace-nowrap">{slide.titleA}</span>
                 <br />
                 <span className="text-gold-400 min-[560px]:whitespace-nowrap">{slide.titleB}</span>
@@ -163,7 +163,7 @@ export function Hero() {
           </div>
 
           {/* ── Side banners (1/3, stacked) ── */}
-          <div className="grid gap-4 grid-rows-2">
+          <div className="grid grid-cols-2 gap-4 min-[560px]:grid-cols-1 min-[560px]:grid-rows-2">
             {SIDE_CARDS.map((card) => (
               <div key={card.eyebrow} className="relative flex min-h-48 flex-col justify-end overflow-hidden rounded-2xl p-4 text-white sm:p-5 lg:min-h-0 lg:p-6">
                 <div

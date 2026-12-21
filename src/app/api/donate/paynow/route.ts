@@ -22,13 +22,18 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please enter a valid amount." }, { status: 400 });
   }
 
+  const tuition = body.purpose === "tuition";
   const origin = new URL(req.url).origin;
   const fields: [string, string][] = [
     ["id", id],
     ["reference", `GMC-${Date.now()}`],
     ["amount", amount.toFixed(2)],
-    ["additionalinfo", "Donation / Offering"],
-    ["returnurl", process.env.PAYNOW_RETURN_URL ?? `${origin}/donate?status=complete`],
+    ["additionalinfo", tuition ? "GSOM Tuition" : "Donation / Offering"],
+    [
+      "returnurl",
+      process.env.PAYNOW_RETURN_URL ??
+        `${origin}${tuition ? "/portal/school" : "/donate"}?status=complete`,
+    ],
     ["resulturl", process.env.PAYNOW_RESULT_URL ?? `${origin}/api/donate/paynow`],
     ["status", "Message"],
   ];

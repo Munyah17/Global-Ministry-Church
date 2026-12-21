@@ -1,17 +1,40 @@
 import type { Metadata } from "next";
+import { DirectTransfer, type DirectMethod } from "@/components/direct-transfer";
 import { DonateForm } from "@/components/donate-form";
 import { DonateMethodCards } from "@/components/donate-method-cards";
 import { HeartIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { getPaymentMethods } from "@/lib/content";
 import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Give / Donate",
-  description: `Partner with ${site.name} — give tithes, offerings and donations securely online.`,
+  description: `Partner with ${site.name} — give tithes, offerings and donations securely online or by direct transfer.`,
 };
 
-export default function DonatePage() {
-  const bank = site.bankTransfer;
+export default async function DonatePage() {
+  const dbMethods = await getPaymentMethods();
+
+  // Built-in direct-transfer options, enriched/overridden by admin-managed
+  // payment_methods rows (kind mobile/bank/other → shown as extra options).
+  const direct: DirectMethod[] = site.directTransfers.map((d) => {
+    const db = dbMethods.find(
+      (m) =>
+        (d.id === "bank" && m.kind === "bank") ||
+        m.label.toLowerCase().includes(d.id)
+    );
+    return { id: d.id, label: d.label, steps: d.steps, details: db?.details || undefined };
+  });
+  for (const m of dbMethods) {
+    if (direct.some((d) => d.label === m.label)) continue;
+    direct.push({
+      id: `db-${m.id}`,
+      label: m.label,
+      steps: ["Follow the instructions below.", "Keep your receipt or confirmation."],
+      details: m.details,
+    });
+  }
+
   return (
     <>
       <PageHeader
@@ -26,28 +49,14 @@ export default function DonatePage() {
             <h2 className="font-display text-2xl font-bold text-navy-950">Ways to give</h2>
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-navy-700/85">
               Your tithes, offerings and donations support our services, outreaches, community
-              care and missions. Give securely online by card or Paynow, or make a direct bank
-              transfer.
+              care and missions. Give online by card, EcoCash, InnBucks, Omari or OneMoney —
+              or send a direct transfer and share your proof of payment.
             </p>
           </div>
 
           <DonateMethodCards />
 
-          <div id="bank-details" className="card scroll-mt-24 p-7">
-            <h3 className="font-display text-lg font-bold text-navy-950">
-              Bank transfer details
-            </h3>
-            <dl className="mt-4 grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-              <Row label="Bank" value={bank.bank} />
-              <Row label="Account name" value={bank.accountName} />
-              <Row label="Account number" value={bank.accountNumber} />
-              <Row label="Branch" value={bank.branch} />
-              <Row label="SWIFT" value={bank.swift} />
-            </dl>
-            <p className="mt-4 text-xs text-navy-700/70">
-              Please use your name and “Offering” or “Tithe” as the transfer reference.
-            </p>
-          </div>
+          <DirectTransfer methods={direct} pop={site.proofOfPayment} bank={site.bankTransfer} />
 
           <div className="card flex items-start gap-4 bg-navy-950 p-7 text-white ring-0">
             <HeartIcon className="mt-1 h-6 w-6 shrink-0 text-gold-400" />
@@ -72,14 +81,5 @@ export default function DonatePage() {
         </aside>
       </section>
     </>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between gap-4 border-b border-navy-100 pb-2 sm:block sm:border-0 sm:pb-0">
-      <dt className="text-navy-700/75">{label}</dt>
-      <dd className="font-semibold text-navy-950">{value}</dd>
-    </div>
   );
 }

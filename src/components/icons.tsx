@@ -35,6 +35,14 @@ export function InstagramIcon(p: IconProps) {
   );
 }
 
+export function WhatsAppIcon(p: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={S(p)} aria-hidden="true">
+      <path d="M12 2.5a9.5 9.5 0 0 0-8.2 14.3L2.5 21.5l4.9-1.3A9.5 9.5 0 1 0 12 2.5Zm0 1.7a7.8 7.8 0 1 1-4 14.5l-.3-.2-2.9.8.8-2.8-.2-.3A7.8 7.8 0 0 1 12 4.2Zm-3 3.5c-.2 0-.5.1-.7.3-.7.7-1 1.7-.6 2.7.5 1.3 1.4 2.8 2.7 4a11.6 11.6 0 0 0 3.9 2.2c.9.3 1.7.1 2.3-.4l.8-.9c.2-.2.2-.5.1-.7l-.8-1.2a.7.7 0 0 0-.9-.2l-1 .5c-.2.1-.5.1-.7 0a8.8 8.8 0 0 1-3-2.7c-.2-.3-.2-.5-.1-.7l.5-1c.1-.3.1-.6-.1-.8L9.4 7.9a.7.7 0 0 0-.4-.2Z" />
+    </svg>
+  );
+}
+
 export function TwitterIcon(p: IconProps) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" className={S(p)} aria-hidden="true">
@@ -286,6 +294,7 @@ export function MinistryIcon({ name, className = "h-7 w-7" }: { name: string; cl
 
 export const socialIcons: Record<string, (p: IconProps) => React.ReactNode> = {
   facebook: FacebookIcon,
+  whatsapp: WhatsAppIcon,
   instagram: InstagramIcon,
   twitter: TwitterIcon,
   tiktok: TikTokIcon,

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { site } from "@/lib/site";
-import { CloseIcon, LogoMark, MenuIcon } from "./icons";
+import { CloseIcon, MenuIcon } from "./icons";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -17,20 +17,23 @@ export function SiteHeader() {
     <header className="sticky top-0 z-50 border-b border-navy-950/10 bg-cream/90 backdrop-blur-md">
       <div className="container-site flex h-16 items-center justify-between sm:h-20">
         <Link href="/" className="flex items-center gap-3" onClick={() => setOpen(false)}>
-          <span className="text-gold-600">
-            <LogoMark className="h-9 w-9 sm:h-10 sm:w-10" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Talitha Cumi Global Ministries"
+            className="h-10 w-10 rounded-full object-cover ring-1 ring-navy-950/10 sm:h-12 sm:w-12"
+          />
           <span className="leading-tight">
-            <span className="font-display block whitespace-nowrap text-sm font-bold text-navy-950 min-[420px]:text-base sm:text-lg">
-              Global Ministry Church
+            <span className="font-wordmark block whitespace-nowrap text-sm font-semibold tracking-wide text-navy-950 min-[420px]:text-base sm:text-lg">
+              Talitha Cumi
             </span>
             <span className="hidden text-[0.65rem] font-semibold uppercase tracking-[0.3em] text-gold-600 min-[420px]:block">
-              Raising a people of faith
+              Global Ministries
             </span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex" aria-label="Primary">
+        <nav className="ml-auto hidden items-center gap-5 lg:flex" aria-label="Primary">
           {site.nav.map((item) => (
             <Link
               key={item.href}
@@ -44,19 +47,51 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          <div className="group relative">
+            <button
+              type="button"
+              className={`relative flex items-center gap-1 py-2 text-sm font-semibold transition-colors ${
+                site.navGrow.some((i) => isActive(i.href))
+                  ? "text-gold-700"
+                  : "text-navy-800 hover:text-gold-700"
+              }`}
+            >
+              Grow
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-3 w-3 transition-transform group-hover:rotate-180" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+            <div className="invisible absolute right-0 top-full w-52 pt-1 opacity-0 transition-all group-hover:visible group-hover:opacity-100">
+              <div className="card space-y-1 p-2 shadow-lg">
+                {site.navGrow.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`block rounded-lg px-4 py-2.5 text-sm font-medium ${
+                      isActive(item.href)
+                        ? "bg-gold-100 text-navy-950"
+                        : "text-navy-800 hover:bg-navy-50"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
           <Link
             href="/donate"
-            className="btn-primary !rounded-xl !px-5 !py-2.5"
+            className="btn-primary !rounded-xl !px-7 !py-3 !text-base"
           >
             Give
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-3.5 w-3.5" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="h-4 w-4" aria-hidden="true">
               <path d="M7 17 17 7M9 7h8v8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </Link>
         </nav>
 
         <div className="flex items-center gap-2 lg:hidden">
-          <Link href="/donate" className="btn-primary !px-4 !py-2 text-xs max-[420px]:hidden">
+          <Link href="/donate" className="btn-primary !px-5 !py-2.5 text-sm max-[420px]:hidden">
             Give
           </Link>
           <button
@@ -88,10 +123,29 @@ export function SiteHeader() {
                 {item.label}
               </Link>
             ))}
+            <div className="mt-2 border-t border-navy-950/10 pt-2">
+              <p className="px-4 pb-1 text-[0.65rem] font-bold uppercase tracking-[0.25em] text-gold-600">
+                Grow
+              </p>
+              {site.navGrow.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className={`block rounded-xl px-4 py-3 text-base font-medium ${
+                    isActive(item.href)
+                      ? "bg-navy-950 text-white"
+                      : "text-navy-800 hover:bg-navy-100"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
             <Link
               href="/donate"
               onClick={() => setOpen(false)}
-              className="rounded-xl bg-gold-500 px-4 py-3 text-base font-semibold text-navy-950"
+              className="rounded-xl bg-gold-500 px-4 py-3.5 text-center text-lg font-semibold text-navy-950"
             >
               Give / Donate
             </Link>

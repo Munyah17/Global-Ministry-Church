@@ -19,16 +19,25 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Minimum donation is $1." }, { status: 400 });
   }
 
+  const tuition = body.purpose === "tuition";
   const origin = new URL(req.url).origin;
   const params = new URLSearchParams({
     mode: "payment",
-    success_url: `${origin}/donate?status=success`,
-    cancel_url: `${origin}/donate?status=cancelled`,
+    success_url: tuition
+      ? `${origin}/portal/school?status=success`
+      : `${origin}/donate?status=success`,
+    cancel_url: tuition
+      ? `${origin}/portal/school?status=cancelled`
+      : `${origin}/donate?status=cancelled`,
     "line_items[0][price_data][currency]": (process.env.DONATE_CURRENCY ?? "usd").toLowerCase(),
     "line_items[0][price_data][unit_amount]": String(amount),
-    "line_items[0][price_data][product_data][name]": `Donation to ${site.name}`,
+    "line_items[0][price_data][product_data][name]": tuition
+      ? `Tuition — ${site.school.name}`
+      : `Donation to ${site.name}`,
     "line_items[0][quantity]": "1",
-    "custom_text[submit][message]": "Thank you for sowing into the work of God.",
+    "custom_text[submit][message]": tuition
+      ? "Thank you — keep your confirmation for the school office."
+      : "Thank you for sowing into the work of God.",
   });
 
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {

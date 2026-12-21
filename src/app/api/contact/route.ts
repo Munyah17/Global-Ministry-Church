@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import nodemailer from "nodemailer";
 import crypto from "node:crypto";
 import { saveEnquiry } from "@/lib/enquiries";
+import { sendMail, smtpConfigured } from "@/lib/mail";
 import { site } from "@/lib/site";
 
 export async function POST(req: Request) {
@@ -25,20 +25,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
   }
 
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
   const to = process.env.CONTACT_EMAIL || site.email;
   let emailed = false;
 
-  if (SMTP_HOST) {
+  if (smtpConfigured()) {
     try {
-      const transport = nodemailer.createTransport({
-        host: SMTP_HOST,
-        port: Number(SMTP_PORT ?? 587),
-        secure: Number(SMTP_PORT ?? 587) === 465,
-        auth: SMTP_USER ? { user: SMTP_USER, pass: SMTP_PASS } : undefined,
-      });
-      await transport.sendMail({
-        from: SMTP_FROM || `${site.name} <${SMTP_USER}>`,
+      await sendMail({
         to,
         replyTo: email,
         subject: `Website enquiry: ${subject}`,
@@ -71,7 +63,7 @@ export async function POST(req: Request) {
   if (!emailed) {
     return NextResponse.json(
       {
-        error: SMTP_HOST
+        error: smtpConfigured()
           ? "We couldn't send your message just now. Please try again or email us directly."
           : "Email delivery isn't configured yet. Please email us directly at " + to,
       },

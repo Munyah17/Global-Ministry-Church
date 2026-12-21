@@ -1,0 +1,108 @@
+"use server";
+
+import crypto from "node:crypto";
+import {
+  createServerSupabase,
+  createServiceSupabase,
+  serviceConfigured,
+  supabaseConfigured,
+} from "@/lib/supabase";
+
+export type ApplyResult =
+  | { ok: true; reference: string }
+  | { ok: false; error: string };
+
+export type ApplicationStatus = {
+  reference: string;
+  status: string;
+  programme: string;
+  intake: string;
+  decision_note: string;
+  decided_at: string | null;
+  submitted_at: string;
+};
+
+const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+
+function makeReference() {
+  return `GSOM-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+}
+
+/** Public application — anyone can apply; logged-in users get linked. */
+export async function submitApplication(formData: FormData): Promise<ApplyResult> {
+  if (!supabaseConfigured()) {
+    return { ok: false, error: "Applications aren't available yet — please contact the school office." };
+  }
+  const full_name = str(formData, "full_name");
+  const email = str(formData, "email").toLowerCase();
+  if (!full_name || !email) return { ok: false, error: "Name and email are required." };
+
+  const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const reference = makeReference();
+  const { error } = await supabase.from("school_applications").insert({
+    reference,
+    full_name,
+    email,
+    phone: str(formData, "phone"),
+    church: str(formData, "church"),
+    programme_id: Number(formData.get("programme_id")) || null,
+    intake_id: Number(formData.get("intake_id")) || null,
+    statement: str(formData, "statement"),
+    applicant_id: user?.id ?? null,
+  });
+
+  if (error) return { ok: false, error: "Couldn't submit your application. Please try again." };
+  return { ok: true, reference };
+}
+
+/**
+ * Public status lookup — requires the application reference + the email used
+ * to apply, so only the applicant (or someone they shared the reference with)
+ * can read it.
+ */
+export async function lookupApplication(
+  formData: FormData
+): Promise<{ ok: true; result: ApplicationStatus } | { ok: false; error: string }> {
+  const email = str(formData, "email").toLowerCase();
+  const reference = str(formData, "reference").toUpperCase();
+  if (!email || !reference) return { ok: false, error: "Enter your email and application reference." };
+  if (!serviceConfigured()) {
+    return { ok: false, error: "Status lookup isn't configured yet — please contact the school office." };
+  }
+
+  const sb = createServiceSupabase();
+  const { data: app } = await sb
+    .from("school_applications")
+    .select("reference, status, decision_note, decided_at, created_at, programme_id, intake_id")
+    .eq("reference", reference)
+    .ilike("email", email)
+    .maybeSingle();
+
+  if (!app) return { ok: false, error: "No application found for that email and reference." };
+
+  const [prog, intake] = await Promise.all([
+    app.programme_id
+      ? sb.from("school_programmes").select("title").eq("id", app.programme_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    app.intake_id
+      ? sb.from("school_intakes").select("label").eq("id", app.intake_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+
+  return {
+    ok: true,
+    result: {
+      reference: app.reference,
+      status: app.status,
+      programme: prog.data?.title ?? "",
+      intake: intake.data?.label ?? "",
+      decision_note: app.decision_note ?? "",
+      decided_at: app.decided_at,
+      submitted_at: app.created_at,
+    },
+  };
+}

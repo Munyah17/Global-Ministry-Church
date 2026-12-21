@@ -1,37 +1,42 @@
 "use client";
 
 import { BankIcon, CardIcon, MobileIcon } from "./icons";
+import { DIRECT_TRANSFER_EVENT } from "./direct-transfer";
 
 export const DONATE_METHOD_EVENT = "gmc:donate-method";
 
 const cards = [
   {
-    method: "stripe",
+    method: null,
     target: "give-online",
     icon: CardIcon,
-    title: "Card",
-    text: "Visa & Mastercard via secure Stripe checkout.",
-  },
-  {
-    method: "paynow",
-    target: "give-online",
-    icon: MobileIcon,
-    title: "Paynow",
-    text: "EcoCash, InnBucks, ZimSwitch & bank cards via Paynow.",
+    title: "Online checkout",
+    text: "Secure card via Stripe, or EcoCash, InnBucks, Omari, OneMoney & USSD via Paynow.",
   },
   {
     method: null,
-    target: "bank-details",
+    target: "direct-transfer",
+    direct: "ecocash",
+    icon: MobileIcon,
+    title: "EcoCash / InnBucks",
+    text: "Send directly from your wallet — see the steps and where to send proof.",
+  },
+  {
+    method: null,
+    target: "direct-transfer",
+    direct: "bank",
     icon: BankIcon,
     title: "Bank Transfer",
-    text: "Transfer directly from your bank account to ours.",
+    text: "Transfer straight to the ministry account — details and steps below.",
   },
 ];
 
 export function DonateMethodCards() {
-  function pick(method: string | null, target: string) {
-    if (method) window.dispatchEvent(new CustomEvent(DONATE_METHOD_EVENT, { detail: method }));
-    document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  function pick(card: (typeof cards)[number]) {
+    if (card.direct) {
+      window.dispatchEvent(new CustomEvent(DIRECT_TRANSFER_EVENT, { detail: card.direct }));
+    }
+    document.getElementById(card.target)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   return (
@@ -40,7 +45,7 @@ export function DonateMethodCards() {
         <button
           key={c.title}
           type="button"
-          onClick={() => pick(c.method, c.target)}
+          onClick={() => pick(c)}
           className="card cursor-pointer p-5 text-left transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-gold-400/60"
         >
           <c.icon className="h-6 w-6 text-gold-600" />

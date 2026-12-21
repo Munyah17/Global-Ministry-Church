@@ -3,12 +3,14 @@ import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
+import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 export default async function AdminGivingPage() {
+  const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard>
-      <AdminNav />
+    <AdminGuard min="admin">
+      <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Giving records</h1>
         <p className="mt-1 text-sm text-navy-700/75">
