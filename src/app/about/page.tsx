@@ -121,7 +121,7 @@ export default async function AboutPage() {
             </p>
           </div>
           <div className="card bg-navy-950 p-7 text-white ring-0">
-            <h3 className="font-display text-xl font-bold text-gold-400">Join us this week</h3>
+            <h3 className="font-display text-xl font-bold text-gold-400">Join us online</h3>
             <ul className="mt-3 space-y-2.5 text-sm">
               {site.serviceTimes.map((s) => (
                 <li key={s.name} className="flex items-start gap-2.5">
@@ -133,6 +133,100 @@ export default async function AboutPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* A welcome from the founder */}
+      <section className="container-site py-16 sm:py-24">
+        <div className="grid gap-10 lg:grid-cols-[320px_1fr] lg:gap-14">
+          <div>
+            <div className="card overflow-hidden p-0">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/leaders/apostle-karen-chingwanangwana.jpg"
+                alt="Apostle Karen Chingwanangwana"
+                className="aspect-[4/5] w-full object-cover object-top"
+              />
+              <div className="p-5">
+                <p className="font-display text-lg font-bold text-navy-950">
+                  Apostle Karen Chingwanangwana
+                </p>
+                <p className="mt-1 text-[0.65rem] font-bold uppercase tracking-[0.22em] text-gold-600">
+                  Founder &amp; Visionary
+                </p>
+                <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-navy-700/75">
+                  <PhoneIcon className="h-3.5 w-3.5 text-gold-600" /> +1 (469) 358-5466
+                </p>
+              </div>
+            </div>
+          </div>
+          <div>
+            <p className="eyebrow">A welcome from my heart</p>
+            <h2 className="font-display mt-3 text-3xl font-bold text-navy-950">
+              Shalom — welcome to the family.
+            </h2>
+            <div className="mt-5 space-y-4 leading-relaxed text-navy-800/90">
+              <p>
+                I am Apostle Karene, Founder and Visionary of Talitha Cumi Global Ministries. It is
+                my joy and honour to welcome you to this ministry and to our online home.
+              </p>
+              <p>
+                The name <em>Talitha Cumi</em>, drawn from Mark 5:41, carries a powerful message:
+                “Little girl, I say to you, arise.” These words remind us of the life-giving power
+                of Jesus Christ and His ability to restore hope, awaken purpose and bring new
+                beginnings. This is the heart behind our ministry: to see lives transformed, faith
+                strengthened and people arise into the purpose God has placed within them.
+              </p>
+              <p>
+                This ministry is very close to my heart. I understand what it means to carry pain
+                that others cannot see, to walk through seasons of uncertainty, loss and change, and
+                to need encouragement along the journey. Through my own experiences, I have come to
+                know the sustaining grace of God. His faithfulness has shaped my heart for ministry
+                and strengthened my desire to see others encounter His love, healing and
+                transforming power.
+              </p>
+              <p>
+                At Talitha Cumi Global Ministries, we believe that every life matters and that
+                everyone has a place in God’s Kingdom. We are committed to building faith, nurturing
+                spiritual growth, encouraging prayer, developing kingdom-minded leaders and
+                equipping people to serve God with purpose.
+              </p>
+              <p>
+                Whether you are seeking a deeper relationship with Jesus Christ, longing for
+                spiritual encouragement, looking for a place to grow and serve, or simply in need of
+                someone to stand with you in prayer, you are welcome here. We embrace women and men
+                from different backgrounds, united by our love for God and our desire to grow in His
+                Word.
+              </p>
+              <p>
+                My prayer is that through this ministry, you will discover your God-given purpose,
+                become rooted in His Word, grow stronger in faith and be encouraged to arise and
+                fulfil the calling upon your life.
+              </p>
+              <p>
+                As you explore our website, I warmly invite you to connect with us, join our
+                gatherings and become part of this growing family of faith. May this platform be a
+                place where you find encouragement, spiritual nourishment, meaningful connections
+                and opportunities to serve.
+              </p>
+              <p>
+                Thank you for visiting Talitha Cumi Global Ministries. We are honoured to have you
+                here, and I look forward to sharing this journey of faith with you.
+              </p>
+              <p className="font-display text-lg font-semibold italic text-gold-700">
+                Arise, grow in faith and fulfil your God-given purpose!
+              </p>
+              <p className="pt-2">
+                <span className="font-display text-lg font-semibold italic text-navy-950">
+                  With love and prayers,
+                </span>
+                <span className="mt-1 block font-semibold text-navy-950">Apostle Karene</span>
+                <span className="block text-sm text-navy-700/75">
+                  Founder and Visionary, Talitha Cumi Global Ministries
+                </span>
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -394,11 +488,11 @@ export default async function AboutPage() {
               Come and see for yourself.
             </h2>
             <p className="mt-2 text-white/75">
-              We&apos;d love to welcome you this Sunday — come as you are.
+              We&apos;d love to welcome you online — join us on Google Meet or WhatsApp.
             </p>
           </div>
           <Link href="/contact" className="btn-primary shrink-0">
-            Plan a Visit
+            Connect With Us
           </Link>
         </div>
       </section>

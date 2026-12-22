@@ -12,10 +12,9 @@ export const site = {
   phone: "+1 (469) 358-5466",
   address: "153 Cinderella Avenue, Amandas Extension, Concession, Zimbabwe",
   serviceTimes: [
-    { name: "Sunday Celebration Service", time: "Sundays · 9:00 AM" },
-    { name: "Power Hour — Preaching & Teaching", time: "Mondays · 8:00–9:00 PM" },
-    { name: "Midweek Word & Prayer", time: "Wednesdays · 6:00 PM" },
-    { name: "All-Night Vigil", time: "Last Friday of the month · 10:00 PM" },
+    { name: "Power Hour — Preaching & Teaching", time: "Mondays · 8:00–9:00 PM · Google Meet" },
+    { name: "Friday Teachings", time: "Fridays · Google Meet" },
+    { name: "Daily Devotions", time: "Daily · WhatsApp" },
   ],
   socials: [
     { id: "facebook", label: "Facebook", href: "https://facebook.com/talithacumi" },
@@ -28,6 +27,7 @@ export const site = {
   nav: [
     { label: "Home", href: "/" },
     { label: "About Us", href: "/about" },
+    { label: "Departments", href: "/departments" },
     { label: "Our Ministries", href: "/ministries" },
     { label: "School of Ministry", href: "/school" },
     { label: "News & Events", href: "/news" },
@@ -90,11 +90,11 @@ export const site = {
       role: "Founder & Visionary",
       name: "Apostle Karen Chingwanangwana",
       photo: "/leaders/apostle-karen-chingwanangwana.jpg",
-      contact: "",
+      contact: "+1 (469) 358-5466",
     },
-    { role: "Council of Elders", name: "Elder Phionah", contact: "" },
-    { role: "Secretary General", name: "WOG Laura Rwodzi", contact: "" },
-    { role: "Administrator", name: "Teacher Jabulani", contact: "" },
+    { role: "Council of Elders", name: "Elder Phionah", contact: "+27 83 337 6101" },
+    { role: "Secretary General", name: "WOG Laura Rwodzi", contact: "+263 77 959 6011" },
+    { role: "Administrator", name: "Teacher Jabulani", contact: "+27 62 811 2051" },
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
   peoplePhotos: {
@@ -102,6 +102,7 @@ export const site = {
     "Apostle Ococo": "/leaders/apostle-ococo.png",
     "Evangelist Esther Shonhiwa": "/leaders/evangelist-esther-shonhiwa.jpg",
     "Pastor Margaret": "/leaders/pastor-margaret.png",
+    "Prophetess Trinidad": "/leaders/prophetess-trinidad-mutandadzi.jpg",
     "Teacher Rose": "/leaders/teacher-rose.jpg",
   } as Record<string, string>,
   departments: [
@@ -110,7 +111,7 @@ export const site = {
     {
       name: "Education / GSOM",
       head: "Evangelist Esther Shonhiwa",
-      deputy: "Apostle Ococo & Prophetess Vivian",
+      deputy: "Apostle Ococo & Prophetess Vivienne",
     },
     { name: "Hospitality", head: "Pastor Margaret" },
     { name: "Compassion", head: "Prophetess Trinidad" },
@@ -121,7 +122,7 @@ export const site = {
   enquiryContacts: [
     { name: "Apostle Ococo", area: "General enquiries", contact: "Phone / WhatsApp — coming soon" },
     { name: "Teacher Faith", area: "School of Ministry", contact: "Phone / WhatsApp — coming soon" },
-    { name: "Prophetess Vivian", area: "Intercessors", contact: "Phone / WhatsApp — coming soon" },
+    { name: "Prophetess Vivienne", area: "Intercessors", contact: "Phone / WhatsApp — coming soon" },
   ],
   // Global School of Ministry — static fallback content for /school when the
   // school_programmes/school_intakes tables have no published rows yet.
