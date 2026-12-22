@@ -1060,7 +1060,7 @@ create policy "school_fees: admin delete"
   using (private.is_admin());
 
 -- ============================================================
--- v4 — super admin: rank above admin, single, undeletable.
+-- v4 — super admin: rank above admin, reserved seats, undeletable.
 -- ============================================================
 
 alter table public.profiles
@@ -1073,6 +1073,9 @@ alter table public.profiles
   add column if not exists username text;
 create unique index if not exists profiles_username_key
   on public.profiles (username) where username is not null;
+
+alter table public.profiles
+  add column if not exists super_admin_eligible boolean not null default false;
 
 -- Staff/admin checks honour the new top rank.
 create or replace function private.is_staff()
@@ -1109,9 +1112,10 @@ $$;
 revoke execute on function private.is_admin() from public, anon;
 grant execute on function private.is_admin() to authenticated;
 
--- The super admin profile can never be deleted or demoted, and only
--- one may ever exist. To transfer it deliberately, drop the
--- protect_super_admin trigger first, then recreate it.
+-- Super admin profiles can never be deleted or demoted. Granting the
+-- role requires super_admin_eligible = true on the row, and that flag
+-- cannot be set while this trigger exists — so seats can only ever be
+-- assigned by deliberately dropping the trigger via SQL first.
 create or replace function private.protect_super_admin()
 returns trigger
 language plpgsql
@@ -1128,11 +1132,14 @@ begin
   if old.role = 'super_admin' and new.role <> 'super_admin' then
     raise exception 'The super admin role cannot be changed';
   end if;
+  if new.super_admin_eligible
+     and (old.super_admin_eligible is null or not old.super_admin_eligible) then
+    raise exception 'Super admin eligibility cannot be granted through the application';
+  end if;
   if new.role = 'super_admin'
      and (old.role is null or old.role <> 'super_admin')
-     and exists (select 1 from public.profiles
-                 where role = 'super_admin' and id <> new.id) then
-    raise exception 'Only one super admin may exist';
+     and not new.super_admin_eligible then
+    raise exception 'This profile is not eligible for the super admin role';
   end if;
   return new;
 end;
