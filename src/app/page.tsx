@@ -120,7 +120,7 @@ export default async function Home() {
               man who built his house on the rock.” — Matthew 7:24
             </p>
           </div>
-          <div className="mt-12 grid grid-cols-2 gap-5 lg:grid-cols-4 lg:gap-8">
+          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
             {[
               {
                 icon: <MinistryIcon name="prayer" />,
