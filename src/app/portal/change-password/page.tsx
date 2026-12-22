@@ -36,10 +36,6 @@ export default function ChangePasswordPage() {
       setError("Password must be at least 8 characters.");
       return;
     }
-    if (password === "***REMOVED***") {
-      setError("Please choose a new password — not the temporary one.");
-      return;
-    }
     if (password !== confirm) {
       setError("Passwords do not match.");
       return;

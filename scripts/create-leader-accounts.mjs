@@ -19,7 +19,11 @@ const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_
 });
 
 const DOMAIN = "talithacumiglobalmin.org";
-const TEMP_PASSWORD = "***REMOVED***";
+const TEMP_PASSWORD = env.PORTAL_TEMP_PASSWORD || process.argv[2];
+if (!TEMP_PASSWORD) {
+  console.error("Set PORTAL_TEMP_PASSWORD in .env.local (or pass it as an argument).");
+  process.exit(1);
+}
 
 // Fallback roster — matches site.ts leadership + department heads/deputies.
 const SITE_PEOPLE = [
