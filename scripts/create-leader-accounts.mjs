@@ -48,6 +48,11 @@ const SITE_PEOPLE = [
 const TITLE =
   /^(apostle|prophetess|prophet|pastor|elder|teacher|evangelist|wog|mog|bishop|rev|dr|deaconess|deacon|minister|mr|mrs|ms)\.?\s+/i;
 
+// Apostle Karen is the founder — the single protected super_admin.
+// Everyone else on the leadership/team roster is an admin.
+const SUPER_ADMIN = "Apostle Karen Chingwanangwana";
+const roleFor = (name) => (name === SUPER_ADMIN ? "super_admin" : "admin");
+
 const firstName = (name) =>
   name
     .replace(TITLE, "")
@@ -79,7 +84,12 @@ for (const name of names) {
     user_metadata: { full_name: name, must_change_password: true },
   });
   if (error) {
-    console.log("EXISTS", email, `(${name}) —`, error.message);
+    // Account exists — still ensure the profile carries the right role.
+    const { error: upErr } = await sb
+      .from("profiles")
+      .update({ role: roleFor(name), is_admin: true, full_name: name, username: local })
+      .eq("email", email);
+    console.log(upErr ? "ROLE-ERR " : "UPDATED ", email, `→ ${roleFor(name)}`, `(${name})`, upErr?.message ?? "");
     continue;
   }
   const { error: pErr } = await sb.from("profiles").upsert({
@@ -87,9 +97,9 @@ for (const name of names) {
     email,
     full_name: name,
     username: local,
-    role: "member",
-    is_admin: false,
+    role: roleFor(name),
+    is_admin: true,
   });
-  console.log(pErr ? "PROFILE-ERR" : "OK     ", email, "→", name, pErr?.message ?? "");
+  console.log(pErr ? "PROFILE-ERR" : "OK      ", email, `→ ${roleFor(name)}`, pErr?.message ?? "");
 }
 console.log("Done.");

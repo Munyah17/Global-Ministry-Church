@@ -383,11 +383,13 @@ export async function upsertHeroSlide(formData: FormData) {
     .maybeSingle();
   const slides = parseHeroSlides(data?.value as string | undefined);
   const id = str(formData, "id") || `s${Date.now().toString(36)}`;
+  const overlayRaw = str(formData, "overlay");
   const slide: HeroSlide = {
     id,
     title,
     description: str(formData, "description"),
     image: str(formData, "image") || "/hero-bg.svg",
+    overlay: overlayRaw === "" ? 70 : Math.min(100, Math.max(0, Number(overlayRaw))),
     cta1Label: str(formData, "cta1_label"),
     cta1Href: str(formData, "cta1_href"),
     cta2Label: str(formData, "cta2_label"),

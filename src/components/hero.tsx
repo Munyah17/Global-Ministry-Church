@@ -38,12 +38,11 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
             alt=""
             className="absolute inset-0 h-full w-full scale-105 object-cover blur-[2px]"
           />
-          {/* translucent overlay */}
+          {/* translucent overlay — darkness configurable per slide (0–100) */}
           <div
             className="absolute inset-0"
             style={{
-              background:
-                "linear-gradient(100deg, rgba(6,15,51,0.94) 5%, rgba(6,15,51,0.68) 50%, rgba(6,15,51,0.35) 100%)",
+              background: `linear-gradient(100deg, rgba(6,15,51,${(0.94 * (s.overlay / 100)).toFixed(2)}) 5%, rgba(6,15,51,${(0.68 * (s.overlay / 100)).toFixed(2)}) 50%, rgba(6,15,51,${(0.35 * (s.overlay / 100)).toFixed(2)}) 100%)`,
             }}
           />
         </div>

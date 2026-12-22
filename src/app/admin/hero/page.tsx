@@ -55,6 +55,16 @@ async function Manager({ edit, filter }: { edit: string; filter: string }) {
         <input name="title" required placeholder="Title" defaultValue={editing?.title ?? ""} className={inputCls} />
         <textarea name="description" rows={2} placeholder="Short description" defaultValue={editing?.description ?? ""} className={inputCls} />
         <input name="image" type="text" placeholder="Background image URL or path (blank = default artwork)" defaultValue={editing?.image ?? ""} className={inputCls} />
+        <div>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-navy-700">Overlay darkness</p>
+          <select name="overlay" defaultValue={String(editing?.overlay ?? 70)} className={inputCls}>
+            <option value="35">Light — image clearly visible</option>
+            <option value="55">Soft</option>
+            <option value="70">Medium — default</option>
+            <option value="85">Dark — maximum text contrast</option>
+            <option value="95">Very dark</option>
+          </select>
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <input name="cta1_label" placeholder="Button 1 label" defaultValue={editing?.cta1Label ?? ""} className={inputCls} />
           <input name="cta1_href" placeholder="Button 1 link (/…)" defaultValue={editing?.cta1Href ?? ""} className={inputCls} />

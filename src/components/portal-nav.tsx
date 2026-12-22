@@ -67,8 +67,8 @@ export function PortalNav({ name }: { name: string }) {
 
   return (
     <>
-      {/* Desktop sidebar — fixed left edge, sits under the sticky site header */}
-      <aside className="fixed bottom-0 left-0 top-16 z-40 hidden w-60 flex-col border-r border-white/10 bg-navy-950 text-white sm:top-20 lg:flex">
+      {/* Desktop sidebar — sticky column beside content; never overlaps the footer */}
+      <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-60 shrink-0 self-start flex-col border-r border-white/10 bg-navy-950 text-white sm:top-20 sm:h-[calc(100vh-5rem)] lg:flex">
         <div className="border-b border-white/10 px-5 py-4">{brand}</div>
         {navLinks()}
         <div className="border-t border-white/10 p-3">

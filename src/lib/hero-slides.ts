@@ -5,6 +5,7 @@ export type HeroSlide = {
   title: string;
   description: string;
   image: string;
+  overlay: number; // 0–100 — how dark the translucent veil over the image is
   cta1Label: string;
   cta1Href: string;
   cta2Label: string;
@@ -22,6 +23,7 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     title: "Little girl, I say to you, arise.",
     description: "Transforming lives through biblical truths — anchoring men and women in Christ.",
     image: "/hero-bg.svg",
+    overlay: 70,
     cta1Label: "Join the family",
     cta1Href: "/contact",
     cta2Label: "Donate",
@@ -35,6 +37,7 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     description:
       "A three-day fast of thanksgiving and consecration — ending with crossover prayer as we step into 2027.",
     image: "/hero-bg.svg",
+    overlay: 70,
     cta1Label: "Event details",
     cta1Href: "/news/rise-and-give-thanks-2026",
     cta2Label: "Give now",
@@ -56,6 +59,7 @@ export function parseHeroSlides(raw: string | null | undefined): HeroSlide[] {
         title: String(s.title),
         description: String(s.description ?? ""),
         image: String(s.image ?? "/hero-bg.svg"),
+        overlay: Math.min(100, Math.max(0, Number(s.overlay ?? 70))),
         cta1Label: String(s.cta1Label ?? ""),
         cta1Href: String(s.cta1Href ?? ""),
         cta2Label: String(s.cta2Label ?? ""),
