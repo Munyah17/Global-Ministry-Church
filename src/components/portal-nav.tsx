@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
-import { CloseIcon, LogoMark, MenuIcon } from "./icons";
+import { CloseIcon, MenuIcon } from "./icons";
 
 const links = [
   { href: "/portal", label: "Dashboard" },
@@ -29,9 +29,8 @@ export function PortalNav({ name }: { name: string }) {
 
   const brand = (
     <div className="flex items-center gap-2.5">
-      <span className="text-gold-400">
-        <LogoMark className="h-7 w-7" />
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="Talitha Cumi" className="h-8 w-8 rounded-full object-cover" />
       <span className="text-sm font-bold tracking-wide">Member Portal</span>
     </div>
   );

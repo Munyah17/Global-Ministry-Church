@@ -122,7 +122,7 @@ export async function createStaff(formData: FormData) {
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: name },
+    user_metadata: { full_name: name, must_change_password: true },
   });
   if (error || !data.user) {
     redirect(staffUrl("err", error?.message ?? "Could not create the account."));

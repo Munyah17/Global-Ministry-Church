@@ -43,7 +43,7 @@ export function Hero({ slides }: { slides: HeroSlide[] }) {
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(100deg, rgba(10,19,34,0.94) 5%, rgba(10,19,34,0.68) 50%, rgba(10,19,34,0.35) 100%)",
+                "linear-gradient(100deg, rgba(6,15,51,0.94) 5%, rgba(6,15,51,0.68) 50%, rgba(6,15,51,0.35) 100%)",
             }}
           />
         </div>

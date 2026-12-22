@@ -26,6 +26,9 @@ export default async function PortalAuthedLayout({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/portal/login");
+  if (user.user_metadata?.must_change_password === true) {
+    redirect("/portal/change-password");
+  }
 
   const { data: profile } = await supabase
     .from("profiles")

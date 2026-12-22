@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogoMark } from "@/components/icons";
 import { createBrowserSupabase, supabaseConfigured } from "@/lib/supabase-browser";
 
 export default function PortalLoginPage() {
@@ -67,9 +66,12 @@ export default function PortalLoginPage() {
     <div className="container-site flex min-h-[60vh] items-center justify-center py-16">
       <form onSubmit={onSubmit} className="card w-full max-w-sm p-8">
         <div className="text-center">
-          <span className="mx-auto inline-flex text-gold-600">
-            <LogoMark className="h-12 w-12" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Talitha Cumi Global Ministries"
+            className="mx-auto h-14 w-14 rounded-full object-cover"
+          />
           <h1 className="font-display mt-4 text-2xl font-bold text-navy-950">Member Portal</h1>
           <p className="mt-1 text-sm text-navy-700/75">
             {mode === "signin" ? "Sign in to your member account." : "Create your member account."}

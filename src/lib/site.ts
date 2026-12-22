@@ -7,10 +7,10 @@ export const site = {
     "Transforming lives through biblical truths — anchoring men and women in Christ.",
   description:
     "Talitha Cumi Global Ministries anchors men and women in Christ and transforms lives through biblical truths under the guidance of the Holy Spirit, as a Five-Fold Ministry instituted by Yeshua, Jesus (Ephesians 4:11).",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://talithacumi.org",
-  email: process.env.CONTACT_EMAIL ?? "info@talithacumi.org",
-  phone: "+263 71 234 5678",
-  address: "123 Grace Avenue, Harare, Zimbabwe",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://talithacumiglobalmin.org",
+  email: process.env.CONTACT_EMAIL ?? "info@talithacumiglobalmin.org",
+  phone: "+1 (469) 358-5466",
+  address: "153 Cinderella Avenue, Amandas Extension, Concession, Zimbabwe",
   serviceTimes: [
     { name: "Sunday Celebration Service", time: "Sundays · 9:00 AM" },
     { name: "Power Hour — Preaching & Teaching", time: "Mondays · 8:00–9:00 PM" },
@@ -19,7 +19,7 @@ export const site = {
   ],
   socials: [
     { id: "facebook", label: "Facebook", href: "https://facebook.com/talithacumi" },
-    { id: "whatsapp", label: "WhatsApp", href: "https://wa.me/263712345678" },
+    { id: "whatsapp", label: "WhatsApp", href: "https://wa.me/14693585466" },
     { id: "instagram", label: "Instagram", href: "https://instagram.com/talithacumi" },
     { id: "twitter", label: "Twitter / X", href: "https://x.com/talithacumi" },
     { id: "tiktok", label: "TikTok", href: "https://tiktok.com/@talithacumi" },
@@ -50,8 +50,8 @@ export const site = {
   },
   // Where donors send proof of payment after a direct transfer.
   proofOfPayment: {
-    whatsapp: "https://wa.me/263712345678",
-    email: process.env.CONTACT_EMAIL ?? "info@talithacumi.org",
+    whatsapp: "https://wa.me/14693585466",
+    email: process.env.CONTACT_EMAIL ?? "info@talithacumiglobalmin.org",
     note: "Send your proof of payment (screenshot, receipt or reference) with your name and what the gift is for.",
   },
   // Direct-transfer options shown on /donate when no payment_methods rows exist.
@@ -128,7 +128,7 @@ export const site = {
   school: {
     name: "Talitha Cumi Global School of Ministry",
     shortName: "GSOM",
-    enrolEmail: process.env.CONTACT_EMAIL ?? "info@talithacumi.org",
+    enrolEmail: process.env.CONTACT_EMAIL ?? "info@talithacumiglobalmin.org",
     badges: ["100% online", "Self-paced", "Under mentorship", "Open to all believers"],
     defaultProgrammes: [
       {

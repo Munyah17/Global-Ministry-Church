@@ -14,7 +14,7 @@ export function PageHeader({
         className="pointer-events-none absolute inset-0 opacity-40"
         style={{
           background:
-            "radial-gradient(60% 80% at 80% 20%, rgba(201,162,39,0.35), transparent), radial-gradient(50% 60% at 10% 90%, rgba(82,103,142,0.5), transparent)",
+            "radial-gradient(60% 80% at 80% 20%, rgba(226,160,32,0.35), transparent), radial-gradient(50% 60% at 10% 90%, rgba(86,121,230,0.45), transparent)",
         }}
       />
       <div className="container-site relative py-16 sm:py-24">

@@ -20,7 +20,6 @@ import {
   HeartIcon,
   ImageIcon,
   InboxIcon,
-  LogoMark,
   MailIcon,
   MenuIcon,
   MicIcon,
@@ -269,9 +268,8 @@ export function AdminNav({ role = "admin" }: { role?: AdminRole }) {
 
   const brand = (
     <div className="flex items-center gap-2.5">
-      <span className="text-gold-400">
-        <LogoMark className="h-7 w-7" />
-      </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="Talitha Cumi" className="h-8 w-8 rounded-full object-cover" />
       <span className="text-sm font-bold tracking-wide">Admin</span>
       <span className="rounded-full bg-gold-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest text-gold-300">
         {role}

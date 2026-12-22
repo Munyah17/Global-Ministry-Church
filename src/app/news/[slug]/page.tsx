@@ -39,7 +39,7 @@ export default async function PostPage({ params }: { params: Promise<Params> }) 
           className="pointer-events-none absolute inset-0 opacity-40"
           style={{
             background:
-              "radial-gradient(60% 80% at 80% 20%, rgba(201,162,39,0.35), transparent)",
+              "radial-gradient(60% 80% at 80% 20%, rgba(226,160,32,0.35), transparent)",
           }}
         />
         <div className="container-site relative max-w-4xl py-14 sm:py-20">

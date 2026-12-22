@@ -2,8 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { LogoMark } from "@/components/icons";
-
 const inputCls =
   "w-full rounded-xl border border-navy-200 bg-navy-50/50 px-4 py-3 text-sm outline-none focus:border-gold-500 focus:bg-white focus:ring-2 focus:ring-gold-500/30";
 
@@ -45,9 +43,12 @@ export default function AdminLoginPage() {
     <div className="container-site flex min-h-[60vh] items-center justify-center py-16">
       <form onSubmit={onSubmit} className="card w-full max-w-sm p-8">
         <div className="text-center">
-          <span className="mx-auto inline-flex text-gold-600">
-            <LogoMark className="h-12 w-12" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Talitha Cumi Global Ministries"
+            className="mx-auto h-14 w-14 rounded-full object-cover"
+          />
           <h1 className="font-display mt-4 text-2xl font-bold text-navy-950">Admin Portal</h1>
           <p className="mt-1 text-sm text-navy-700/75">
             {mode === "account"
