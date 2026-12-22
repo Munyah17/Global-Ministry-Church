@@ -3,6 +3,12 @@
 import { revalidatePath } from "next/cache";
 import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
 import { GIVING_SETTING_KEYS } from "@/lib/giving-settings";
+import {
+  HERO_SETTINGS_KEY,
+  MAX_HERO_SLIDES,
+  parseHeroSlides,
+  type HeroSlide,
+} from "@/lib/hero-slides";
 import { sendMail, smtpConfigured } from "@/lib/mail";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
@@ -363,4 +369,69 @@ export async function deletePrayerRequest(formData: FormData) {
   const id = idOf(formData);
   if (id) await sb.from("prayer_requests").delete().eq("id", id);
   revalidatePath("/admin/healing");
+}
+
+// ---------- homepage hero slider (staff) — JSON in site_settings ----------
+export async function upsertHeroSlide(formData: FormData) {
+  const sb = await serviceOrFail("editor");
+  const title = str(formData, "title");
+  if (!title) return;
+  const { data } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", HERO_SETTINGS_KEY)
+    .maybeSingle();
+  const slides = parseHeroSlides(data?.value as string | undefined);
+  const id = str(formData, "id") || `s${Date.now().toString(36)}`;
+  const slide: HeroSlide = {
+    id,
+    title,
+    description: str(formData, "description"),
+    image: str(formData, "image") || "/hero-bg.svg",
+    cta1Label: str(formData, "cta1_label"),
+    cta1Href: str(formData, "cta1_href"),
+    cta2Label: str(formData, "cta2_label"),
+    cta2Href: str(formData, "cta2_href"),
+    sort: Number(formData.get("sort_order")) || 0,
+    published: formData.get("published") === "on",
+  };
+  const idx = slides.findIndex((s) => s.id === id);
+  if (idx >= 0) slides[idx] = slide;
+  else if (slides.length < MAX_HERO_SLIDES) slides.push(slide);
+  else return;
+  slides.sort((a, b) => a.sort - b.sort);
+  await sb.from("site_settings").upsert(
+    {
+      key: HERO_SETTINGS_KEY,
+      value: JSON.stringify(slides),
+      description: "Homepage hero slider (up to 10 slides)",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "key" }
+  );
+  revalidatePath("/admin/hero");
+  revalidatePath("/");
+}
+
+export async function deleteHeroSlide(formData: FormData) {
+  const sb = await serviceOrFail("editor");
+  const id = str(formData, "id");
+  if (!id) return;
+  const { data } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", HERO_SETTINGS_KEY)
+    .maybeSingle();
+  const slides = parseHeroSlides(data?.value as string | undefined).filter((s) => s.id !== id);
+  await sb.from("site_settings").upsert(
+    {
+      key: HERO_SETTINGS_KEY,
+      value: JSON.stringify(slides),
+      description: "Homepage hero slider (up to 10 slides)",
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "key" }
+  );
+  revalidatePath("/admin/hero");
+  revalidatePath("/");
 }

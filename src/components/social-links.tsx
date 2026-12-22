@@ -14,9 +14,9 @@ export function SocialLinks({ className = "" }: { className?: string }) {
             rel="noopener noreferrer"
             aria-label={s.label}
             title={s.label}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/70 ring-1 ring-white/15 transition-colors hover:bg-gold-500 hover:text-navy-950"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/70 ring-1 ring-white/15 transition-colors hover:bg-gold-500 hover:text-navy-950"
           >
-            {Icon ? <Icon className="h-3.5 w-3.5" /> : s.label}
+            {Icon ? <Icon className="h-4.5 w-4.5" /> : s.label}
           </a>
         );
       })}

@@ -42,6 +42,15 @@ type NavEntry = {
 const links: NavEntry[] = [
   { label: "Dashboard", href: "/admin", min: "editor", icon: GridIcon },
   {
+    label: "Hero", min: "editor", icon: ImageIcon,
+    children: [
+      { href: "/admin/hero", label: "All slides" },
+      { href: "/admin/hero?f=published", label: "Published" },
+      { href: "/admin/hero?f=hidden", label: "Hidden" },
+      { href: "/admin/hero#new", label: "New slide" },
+    ],
+  },
+  {
     label: "Posts", min: "editor", icon: DocIcon,
     children: [
       { href: "/admin/posts", label: "All posts" },

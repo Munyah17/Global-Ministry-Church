@@ -420,6 +420,7 @@ async function Stats({ role }: { role: AdminRole }) {
   ].filter((s) => (isAdmin ? true : s.min === "editor"));
 
   const cards: Card[] = [
+    { href: "/admin/hero", label: "Hero", desc: "Homepage banner slider", min: "editor" as AdminRole, icon: ImageIcon },
     { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor" as AdminRole, icon: DocIcon, stat: String(posts) },
     { href: "/admin/events", label: "Events", desc: "Upcoming & dated events", min: "editor" as AdminRole, icon: CalendarIcon, stat: eventsUpcoming },
     { href: "/admin/programmes", label: "Programmes", desc: "Recurring services & schedule", min: "editor" as AdminRole, icon: ClockIcon },

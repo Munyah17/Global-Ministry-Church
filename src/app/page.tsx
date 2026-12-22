@@ -3,12 +3,17 @@ import { Hero } from "@/components/hero";
 import { ArrowRightIcon, BibleIcon, CalendarIcon, CheckIcon, ClockIcon, HeartIcon, MapPinIcon, MinistryIcon } from "@/components/icons";
 import { PostCard, formatDate } from "@/components/post-card";
 import { getProgrammes, getUpcomingEvents } from "@/lib/content";
+import { getHeroSlides } from "@/lib/hero-slides";
 import { getPosts } from "@/lib/posts";
 import { site } from "@/lib/site";
 
 export default async function Home() {
   const latestPosts = getPosts().slice(0, 3);
-  const [events, programmes] = await Promise.all([getUpcomingEvents(3), getProgrammes()]);
+  const [events, programmes, heroSlides] = await Promise.all([
+    getUpcomingEvents(3),
+    getProgrammes(),
+    getHeroSlides(),
+  ]);
   const serviceTimes =
     programmes.length > 0
       ? programmes.map((p) => ({
@@ -19,7 +24,7 @@ export default async function Home() {
 
   return (
     <>
-      <Hero />
+      <Hero slides={heroSlides} />
 
       {/* Service times strip */}
       <section className="border-b border-navy-950/10 bg-white">

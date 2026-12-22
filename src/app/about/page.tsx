@@ -352,7 +352,7 @@ export default async function AboutPage() {
               <div key={d.name} className="card p-5">
                 <h4 className="font-semibold text-navy-950">{d.name}</h4>
                 <dl className="mt-3 space-y-2.5 text-sm">
-                  {([["Head", d.head, "text-gold-600"], ["Deputy", d.deputy, "text-navy-400"]] as const)
+                  {([["Head", d.head, "text-gold-600"]] as const)
                     .filter(([, names]) => names)
                     .map(([label, names, labelClass]) => (
                       <div key={label} className="flex items-start gap-2">

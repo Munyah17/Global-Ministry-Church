@@ -19,7 +19,7 @@ export default function MinistriesPage() {
       />
 
       <section className="container-site py-16 sm:py-24">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
           {site.ministries.map((m) => (
             <div key={m.name} className="card group p-7 transition-shadow hover:shadow-md">
               <span className="inline-flex h-13 w-13 items-center justify-center rounded-2xl bg-navy-950 text-gold-400 transition-colors group-hover:bg-gold-500 group-hover:text-navy-950">
