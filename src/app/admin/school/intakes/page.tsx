@@ -46,7 +46,7 @@ export default async function AdminSchoolIntakesPage({
 
 async function Manager({ edit, editUpdate }: { edit: number | null; editUpdate: number | null }) {
   const sb = createServiceSupabase();
-  const [{ data: intakes }, { data: updates }, { data: editing }, { data: editingUpdate }] =
+  const [{ data: intakes }, { data: updates }, { data: editing }, { data: editingUpdate }, { data: programmes }] =
     await Promise.all([
       sb.from("school_intakes").select("*").order("opens_on", { ascending: true, nullsFirst: false }),
       sb.from("school_updates").select("*").order("created_at", { ascending: false }),
@@ -56,6 +56,7 @@ async function Manager({ edit, editUpdate }: { edit: number | null; editUpdate: 
       editUpdate
         ? sb.from("school_updates").select("*").eq("id", editUpdate).maybeSingle()
         : Promise.resolve({ data: null }),
+      sb.from("school_programmes").select("id, title"),
     ]);
   const i = editing as Record<string, string | number> | null;
   const u = editingUpdate as Record<string, string | number | boolean | null> | null;
@@ -74,6 +75,15 @@ async function Manager({ edit, editUpdate }: { edit: number | null; editUpdate: 
             <label className="block text-xs font-semibold text-navy-700">Closes<input name="closes_on" type="date" defaultValue={String(i?.closes_on ?? "")} className={`${inputCls} mt-1`} /></label>
           </div>
           <input name="venue" placeholder="Venue (e.g. Online / Harare campus)" defaultValue={String(i?.venue ?? "")} className={inputCls} />
+          <div className="grid grid-cols-2 gap-3">
+            <select name="programme_id" defaultValue={String(i?.programme_id ?? "")} className={inputCls}>
+              <option value="">— Any programme —</option>
+              {(programmes ?? []).map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </select>
+            <input name="capacity" type="number" min="0" placeholder="Capacity (optional)" defaultValue={String(i?.capacity ?? "")} className={inputCls} />
+          </div>
           <select name="status" defaultValue={String(i?.status ?? "upcoming")} className={inputCls}>
             <option value="upcoming">Upcoming</option>
             <option value="open">Open for applications</option>
@@ -103,6 +113,8 @@ async function Manager({ edit, editUpdate }: { edit: number | null; editUpdate: 
                   {n.opens_on ? formatDate(n.opens_on) : "TBA"}
                   {n.closes_on && ` — closes ${formatDate(n.closes_on)}`}
                   {n.venue && ` · ${n.venue}`}
+                  {n.programme_id ? ` · ${(programmes ?? []).find((p) => p.id === n.programme_id)?.title ?? ""}` : ""}
+                  {n.capacity != null && ` · max ${n.capacity}`}
                 </p>
                 {n.notes && <p className="mt-1 text-sm text-navy-700/85">{n.notes}</p>}
               </div>

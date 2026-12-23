@@ -1,14 +1,22 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { completePasswordChange } from "@/app/portal/actions";
+import { mustChangePassword } from "@/lib/password-change";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
 
 const inputCls =
   "w-full rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
 
-export default function ChangePasswordPage() {
+function destination(value: string | null) {
+  return value === "/admin/login" ? value : "/portal";
+}
+
+function ChangePasswordForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = destination(searchParams.get("next"));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
@@ -17,14 +25,14 @@ export default function ChangePasswordPage() {
     const sb = createBrowserSupabase();
     sb.auth.getUser().then(({ data: { user } }) => {
       if (!user) {
-        router.replace("/portal/login");
-      } else if (user.user_metadata?.must_change_password !== true) {
-        router.replace("/portal");
+        router.replace(next === "/admin/login" ? "/admin/login" : "/portal/login");
+      } else if (!mustChangePassword(user)) {
+        router.replace(next);
       } else {
         setReady(true);
       }
     });
-  }, [router]);
+  }, [router, next]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,17 +49,15 @@ export default function ChangePasswordPage() {
       return;
     }
     setBusy(true);
-    const sb = createBrowserSupabase();
-    const { error } = await sb.auth.updateUser({
-      password,
-      data: { must_change_password: false },
-    });
-    setBusy(false);
-    if (error) {
-      setError(error.message);
+    const result = await completePasswordChange(fd);
+    if (!result.ok) {
+      setError(result.error ?? "Could not save the new password.");
+      setBusy(false);
       return;
     }
-    router.replace("/portal");
+    const sb = createBrowserSupabase();
+    await sb.auth.refreshSession().catch(() => null);
+    router.replace(next);
     router.refresh();
   }
 
@@ -69,7 +75,8 @@ export default function ChangePasswordPage() {
             Set your password
           </h1>
           <p className="mt-1 text-sm text-navy-700/75">
-            For security, choose your own password before continuing to the portal.
+            For security, choose your own password before continuing. You will only be asked
+            to do this once for this temporary password.
           </p>
         </div>
         <div className="mt-6 space-y-4">
@@ -98,5 +105,13 @@ export default function ChangePasswordPage() {
         </div>
       </form>
     </div>
+  );
+}
+
+export default function ChangePasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ChangePasswordForm />
+    </Suspense>
   );
 }

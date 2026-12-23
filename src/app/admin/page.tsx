@@ -417,23 +417,24 @@ async function Stats({ role }: { role: AdminRole }) {
     { label: "Sermons", value: sermons, href: "/admin/sermons", min: "editor" as AdminRole, icon: MicIcon },
     { label: "Media", value: mediaCount, href: "/admin/media", min: "editor" as AdminRole, icon: ImageIcon },
     { label: "Students", value: schoolStudents, href: "/admin/school", min: "editor" as AdminRole, icon: CapIcon },
-  ].filter((s) => (isAdmin ? true : s.min === "editor"));
+  ].filter((s) => roleAtLeast(role, s.min));
 
   const cards: Card[] = [
     { href: "/admin/hero", label: "Hero", desc: "Homepage banner slider", min: "editor" as AdminRole, icon: ImageIcon },
+    { href: "/admin/site", label: "Website", desc: "Identity, theme, navigation & pages", min: "admin" as AdminRole, icon: GearIcon },
     { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor" as AdminRole, icon: DocIcon, stat: String(posts) },
     { href: "/admin/events", label: "Events", desc: "Upcoming & dated events", min: "editor" as AdminRole, icon: CalendarIcon, stat: eventsUpcoming },
     { href: "/admin/programmes", label: "Programmes", desc: "Recurring services & schedule", min: "editor" as AdminRole, icon: ClockIcon },
     { href: "/admin/media", label: "Media", desc: "Images & videos", min: "editor" as AdminRole, icon: ImageIcon, stat: mediaCount },
     { href: "/admin/sermons", label: "Sermons", desc: "Teachings in the portal", min: "editor" as AdminRole, icon: MicIcon, stat: sermons },
     { href: "/admin/announcements", label: "Notices", desc: "Member announcements", min: "editor" as AdminRole, icon: BellIcon },
-    { href: "/admin/leaders", label: "Leaders", desc: "Leadership profiles", min: "editor" as AdminRole, icon: StarIcon },
+    { href: "/admin/leaders", label: "Leaders", desc: "Leadership profiles", min: "super_admin" as AdminRole, icon: StarIcon },
     { href: "/admin/devotions", label: "Devotions", desc: "Daily devotion posts", min: "editor" as AdminRole, icon: BibleIcon },
     { href: "/admin/power-hours", label: "Power Hour", desc: "Monday sessions & media", min: "editor" as AdminRole, icon: BoltIcon },
     { href: "/admin/school", label: "School", desc: "GSOM — applications & students", min: "editor" as AdminRole, icon: CapIcon },
     { href: "/admin/healing", label: "Healing", desc: "Prayer requests & points", min: "admin" as AdminRole, icon: HeartIcon },
     { href: "/admin/members", label: "Members", desc: "Accounts & roles", min: "admin" as AdminRole, icon: UsersIcon, stat: members },
-    { href: "/admin/staff", label: "Staff", desc: "Staff logins & access", min: "admin" as AdminRole, icon: ShieldIcon },
+    { href: "/admin/staff", label: "Staff", desc: "Staff logins & access", min: "super_admin" as AdminRole, icon: ShieldIcon },
     { href: "/admin/giving", label: "Giving", desc: "Member giving records", min: "admin" as AdminRole, icon: BankIcon },
     { href: "/admin/donations", label: "Donations", desc: "Gifts & checkouts", min: "admin" as AdminRole, icon: CardIcon, stat: `$${receivedTotal.toFixed(0)}` },
     { href: "/admin/payments", label: "Payments", desc: "Methods shown on /donate", min: "admin" as AdminRole, icon: MobileIcon },
@@ -441,7 +442,7 @@ async function Stats({ role }: { role: AdminRole }) {
     { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" as AdminRole, icon: MailIcon },
     { href: "/admin/settings", label: "Settings", desc: "Site configuration keys", min: "admin" as AdminRole, icon: GearIcon },
   ];
-  const visible = cards.filter((c) => (isAdmin ? true : c.min === "editor"));
+  const visible = cards.filter((c) => roleAtLeast(role, c.min));
 
   const highlights = [
     {

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { PortalNav } from "@/components/portal-nav";
+import { mustChangePassword } from "@/lib/password-change";
 import { createServerSupabase, supabaseConfigured } from "@/lib/supabase";
 
 export default async function PortalAuthedLayout({
@@ -26,7 +27,7 @@ export default async function PortalAuthedLayout({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/portal/login");
-  if (user.user_metadata?.must_change_password === true) {
+  if (mustChangePassword(user)) {
     redirect("/portal/change-password");
   }
 

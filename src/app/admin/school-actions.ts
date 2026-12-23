@@ -14,6 +14,38 @@ async function serviceOrFail(min: AdminRole = "admin") {
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string) => Number(fd.get(k)) || null;
 const idOf = (fd: FormData) => Number(fd.get("id")) || null;
+/** datetime-local input → ISO timestamptz (server-local interpretation). */
+const dtOf = (fd: FormData, k: string) => {
+  const v = str(fd, k);
+  if (!v) return null;
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
+
+type Sb = ReturnType<typeof createServiceSupabase>;
+
+/**
+ * Writes a row; if the database hasn't had schema v5 applied yet the write
+ * fails on unknown columns — retry once without the v5-only keys so the
+ * pre-v5 behaviour keeps working.
+ */
+async function upsertRow(
+  sb: Sb,
+  table: string,
+  row: Record<string, unknown>,
+  id: number | null,
+  v5Keys: string[] = []
+) {
+  const write = (r: Record<string, unknown>) =>
+    id ? sb.from(table).update(r).eq("id", id) : sb.from(table).insert(r);
+  const { error } = await write(row);
+  if (error && v5Keys.length > 0) {
+    const legacy = Object.fromEntries(
+      Object.entries(row).filter(([k]) => !v5Keys.includes(k))
+    );
+    await write(legacy);
+  }
+}
 
 const SCHOOL_PATHS = ["/admin/school", "/school", "/portal/school"];
 function revalidate(...extra: string[]) {
@@ -33,10 +65,11 @@ export async function upsertSchoolProgramme(formData: FormData) {
     tuition_note: str(formData, "tuition_note"),
     sort_order: Number(formData.get("sort_order")) || 0,
     published: formData.get("published") === "on",
+    requires_programme_id: num(formData, "requires_programme_id"),
+    fee_amount: num(formData, "fee_amount"),
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_programmes").update(row).eq("id", id);
-  else await sb.from("school_programmes").insert(row);
+  await upsertRow(sb, "school_programmes", row, id, ["requires_programme_id", "fee_amount"]);
   revalidate("/admin/school/programmes");
 }
 
@@ -85,10 +118,11 @@ export async function upsertSchoolIntake(formData: FormData) {
     venue: str(formData, "venue"),
     status: ["upcoming", "open", "closed"].includes(status) ? status : "upcoming",
     notes: str(formData, "notes"),
+    programme_id: num(formData, "programme_id"),
+    capacity: num(formData, "capacity"),
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_intakes").update(row).eq("id", id);
-  else await sb.from("school_intakes").insert(row);
+  await upsertRow(sb, "school_intakes", row, id, ["programme_id", "capacity"]);
   revalidate("/admin/school/intakes", "/school/apply");
 }
 
@@ -192,16 +226,16 @@ export async function upsertSchoolMaterial(formData: FormData) {
   const kind = str(formData, "kind");
   const row = {
     title,
-    kind: ["note", "link", "document"].includes(kind) ? kind : "note",
+    kind: ["note", "link", "document", "book"].includes(kind) ? kind : "note",
     programme_id: num(formData, "programme_id"),
     module_id: num(formData, "module_id"),
     body: str(formData, "body"),
     url: str(formData, "url"),
     published: formData.get("published") === "on",
+    required: formData.get("required") === "on",
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_materials").update(row).eq("id", id);
-  else await sb.from("school_materials").insert(row);
+  await upsertRow(sb, "school_materials", row, id, ["required"]);
   revalidate("/admin/school/materials");
 }
 
@@ -218,6 +252,7 @@ export async function upsertSchoolResult(formData: FormData) {
   const student_id = num(formData, "student_id");
   const label = str(formData, "label");
   if (!student_id || !label) return;
+  const kind = str(formData, "kind");
   const row = {
     student_id,
     module_id: num(formData, "module_id"),
@@ -226,10 +261,14 @@ export async function upsertSchoolResult(formData: FormData) {
     note: str(formData, "note"),
     released: formData.get("released") === "on",
     awarded_on: str(formData, "awarded_on") || new Date().toISOString().slice(0, 10),
+    kind: ["assignment", "exam", "test", "project", "module", "assessment", "overall", "other"].includes(kind)
+      ? kind
+      : "assessment",
+    score: num(formData, "score"),
+    max_score: num(formData, "max_score"),
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_results").update(row).eq("id", id);
-  else await sb.from("school_results").insert(row);
+  await upsertRow(sb, "school_results", row, id, ["kind", "score", "max_score"]);
   revalidate("/admin/school/students");
 }
 
@@ -246,12 +285,20 @@ export async function addSchoolAward(formData: FormData) {
   const student_id = num(formData, "student_id");
   const title = str(formData, "title");
   if (!student_id || !title) return;
-  await sb.from("school_awards").insert({
+  const row = {
     student_id,
     title,
     note: str(formData, "note"),
     awarded_on: str(formData, "awarded_on") || new Date().toISOString().slice(0, 10),
-  });
+    certificate_no: str(formData, "certificate_no"),
+    verify_code: str(formData, "verify_code"),
+    file_url: str(formData, "file_url"),
+  };
+  await upsertRow(sb, "school_awards", row, idOf(formData), [
+    "certificate_no",
+    "verify_code",
+    "file_url",
+  ]);
   revalidate("/admin/school/students");
 }
 
@@ -290,4 +337,83 @@ export async function deleteSchoolFee(formData: FormData) {
   const id = idOf(formData);
   if (id) await sb.from("school_fees").delete().eq("id", id);
   revalidate("/admin/school/students");
+}
+
+// ---------- sessions / class schedule (editor) ----------
+export async function upsertSchoolSession(formData: FormData) {
+  const sb = await serviceOrFail("editor");
+  const title = str(formData, "title");
+  const starts_at = dtOf(formData, "starts_at");
+  if (!title || !starts_at) return;
+  const row = {
+    title,
+    programme_id: num(formData, "programme_id"),
+    module_id: num(formData, "module_id"),
+    starts_at,
+    ends_at: dtOf(formData, "ends_at"),
+    venue: str(formData, "venue"),
+    meeting_url: str(formData, "meeting_url"),
+    description: str(formData, "description"),
+    published: formData.get("published") === "on",
+  };
+  await upsertRow(sb, "school_sessions", row, idOf(formData));
+  revalidate("/admin/school/schedule");
+}
+
+export async function deleteSchoolSession(formData: FormData) {
+  const sb = await serviceOrFail("editor");
+  const id = idOf(formData);
+  if (id) await sb.from("school_sessions").delete().eq("id", id);
+  revalidate("/admin/school/schedule");
+}
+
+// ---------- assignments & exams (editor) ----------
+export async function upsertSchoolAssignment(formData: FormData) {
+  const sb = await serviceOrFail("editor");
+  const title = str(formData, "title");
+  if (!title) return;
+  const kind = str(formData, "kind");
+  const row = {
+    title,
+    kind: ["assignment", "exam", "test", "project"].includes(kind) ? kind : "assignment",
+    programme_id: num(formData, "programme_id"),
+    module_id: num(formData, "module_id"),
+    brief: str(formData, "brief"),
+    due_at: dtOf(formData, "due_at"),
+    max_score: num(formData, "max_score"),
+    published: formData.get("published") === "on",
+  };
+  await upsertRow(sb, "school_assignments", row, idOf(formData));
+  revalidate("/admin/school/assignments");
+}
+
+export async function deleteSchoolAssignment(formData: FormData) {
+  const sb = await serviceOrFail("editor");
+  const id = idOf(formData);
+  if (id) await sb.from("school_assignments").delete().eq("id", id);
+  revalidate("/admin/school/assignments");
+}
+
+// ---------- submission grading (admin) ----------
+export async function gradeSchoolSubmission(formData: FormData) {
+  const sb = await serviceOrFail("admin");
+  const id = idOf(formData);
+  if (!id) return;
+  const score = num(formData, "score");
+  await sb
+    .from("school_submissions")
+    .update({
+      score,
+      feedback: str(formData, "feedback"),
+      graded_at: score === null ? null : new Date().toISOString(),
+    })
+    .eq("id", id);
+  revalidate("/admin/school/assignments");
+}
+
+export async function deleteSchoolSubmission(formData: FormData) {
+  const sb = await serviceOrFail("admin");
+  const id = idOf(formData);
+  if (id) await sb.from("school_submissions").delete().eq("id", id);
+  revalidate("/admin/school/assignments");
 }

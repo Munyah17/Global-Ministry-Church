@@ -172,14 +172,30 @@ async function Manager({
             <form action={upsertSchoolResult} className="card mt-4 space-y-3 p-5">
               <input type="hidden" name="student_id" value={st.id} />
               <input name="label" required placeholder="Assessment (e.g. Module 3 exam)" className={inputCls} />
-              <select name="module_id" className={inputCls}>
-                <option value="">— Module (optional) —</option>
-                {progModules.map((m) => (
-                  <option key={m.id} value={m.id}>{m.title}</option>
-                ))}
-              </select>
               <div className="grid grid-cols-2 gap-2">
-                <input name="grade" placeholder="Grade (e.g. 78% / Distinction)" className={inputCls} />
+                <select name="kind" className={inputCls}>
+                  <option value="assessment">Assessment</option>
+                  <option value="assignment">Assignment</option>
+                  <option value="exam">Exam</option>
+                  <option value="test">Test / quiz</option>
+                  <option value="project">Project</option>
+                  <option value="module">Module grade</option>
+                  <option value="overall">Overall / final</option>
+                  <option value="other">Other</option>
+                </select>
+                <select name="module_id" className={inputCls}>
+                  <option value="">— Module (optional) —</option>
+                  {progModules.map((m) => (
+                    <option key={m.id} value={m.id}>{m.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input name="score" type="number" step="0.5" min="0" placeholder="Score (e.g. 78)" className={inputCls} />
+                <input name="max_score" type="number" step="1" min="1" placeholder="Out of (e.g. 100)" className={inputCls} />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <input name="grade" placeholder="Grade text (e.g. Distinction)" className={inputCls} />
                 <input name="awarded_on" type="date" className={inputCls} />
               </div>
               <input name="note" placeholder="Note (optional)" className={inputCls} />
@@ -194,11 +210,17 @@ async function Manager({
                 <li key={r.id} className="card flex items-center justify-between gap-3 px-4 py-3">
                   <span className="text-sm">
                     <span className="font-semibold text-navy-950">{r.label}</span>
+                    {r.score !== null && r.score !== undefined && (
+                      <span className="ml-2 font-bold text-gold-700">
+                        {r.score}{r.max_score ? `/${r.max_score}` : ""}
+                      </span>
+                    )}
                     {r.grade && <span className="ml-2 font-bold text-gold-700">{r.grade}</span>}
                     <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${r.released ? "bg-green-100 text-green-700" : "bg-navy-100 text-navy-600"}`}>
                       {r.released ? "released" : "held"}
                     </span>
                     <span className="block text-xs text-navy-700/60">
+                      {r.kind && r.kind !== "assessment" ? `${r.kind} · ` : ""}
                       {modules?.find((m) => m.id === r.module_id)?.title ?? ""} {formatDate(r.awarded_on)}
                     </span>
                   </span>
@@ -219,6 +241,9 @@ async function Manager({
               <input name="title" required placeholder="Award (e.g. Certificate in Theology)" className={inputCls} />
               <input name="awarded_on" type="date" className={inputCls} />
               <input name="note" placeholder="Note (e.g. with distinction)" className={inputCls} />
+              <input name="certificate_no" placeholder="Certificate no. (e.g. GSOM-CERT-2026-001)" className={inputCls} />
+              <input name="verify_code" placeholder="Verify code (public lookup code)" className={inputCls} />
+              <input name="file_url" type="url" placeholder="Certificate file URL (PDF/image)" className={inputCls} />
               <button type="submit" className="btn-primary w-full !py-2 text-xs">Add award</button>
             </form>
             <ul className="mt-4 space-y-2">
@@ -229,6 +254,18 @@ async function Manager({
                     <span className="block text-xs text-navy-700/60">
                       {formatDate(a.awarded_on)}{a.note && ` · ${a.note}`}
                     </span>
+                    {(a.certificate_no || a.verify_code) && (
+                      <span className="block text-xs text-navy-700/60">
+                        {a.certificate_no && <>cert <span className="font-mono">{a.certificate_no}</span></>}
+                        {a.certificate_no && a.verify_code && " · "}
+                        {a.verify_code && <>verify <span className="font-mono">{a.verify_code}</span></>}
+                      </span>
+                    )}
+                    {a.file_url && (
+                      <a href={a.file_url} target="_blank" rel="noreferrer" className="mt-0.5 inline-block break-all text-xs font-semibold text-gold-700 underline underline-offset-2">
+                        Certificate file
+                      </a>
+                    )}
                   </span>
                   <form action={deleteSchoolAward}>
                     <input type="hidden" name="id" value={a.id} />

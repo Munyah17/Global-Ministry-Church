@@ -89,7 +89,8 @@ for (const name of names) {
     email,
     password: TEMP_PASSWORD,
     email_confirm: true,
-    user_metadata: { full_name: name, must_change_password: true },
+    user_metadata: { full_name: name },
+    app_metadata: { must_change_password: true },
   });
   if (error) {
     // Account exists — still ensure the profile carries the right role.

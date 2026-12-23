@@ -23,8 +23,22 @@ const SECTIONS = [
   {
     href: "/admin/school/materials",
     label: "Materials",
-    desc: "Notes and reading for students",
+    desc: "Notes, books and reading for students",
     table: "school_materials",
+    min: "editor" as const,
+  },
+  {
+    href: "/admin/school/schedule",
+    label: "Schedule",
+    desc: "Class timetable & sessions",
+    table: "school_sessions",
+    min: "editor" as const,
+  },
+  {
+    href: "/admin/school/assignments",
+    label: "Assignments",
+    desc: "Briefs, submissions & grading",
+    table: "school_assignments",
     min: "editor" as const,
   },
   {

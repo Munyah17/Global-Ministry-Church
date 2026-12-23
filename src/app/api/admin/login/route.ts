@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
 import { adminPasscode, setAdminCookie, type AdminRole } from "@/lib/auth";
-import { createServiceSupabase, serviceConfigured, supabaseConfigured } from "@/lib/supabase";
+import { mustChangePassword } from "@/lib/password-change";
+import {
+  createServerSupabase,
+  createServiceSupabase,
+  serviceConfigured,
+  supabaseConfigured,
+} from "@/lib/supabase";
 
 export async function POST(req: Request) {
   let body: { passcode?: string; email?: string; password?: string };
@@ -54,12 +59,8 @@ async function accountLogin(identifier: string, password: string) {
     email = byUsername.email;
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const anonKey =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
-  const anon = createClient(url, anonKey, { auth: { persistSession: false } });
-  const { data, error } = await anon.auth.signInWithPassword({ email, password });
+  const portal = await createServerSupabase();
+  const { data, error } = await portal.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
     return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
   }
@@ -83,6 +84,16 @@ async function accountLogin(identifier: string, password: string) {
     return NextResponse.json(
       { error: "This account doesn't have staff access to the admin portal." },
       { status: 403 }
+    );
+  }
+
+  if (mustChangePassword(data.user)) {
+    return NextResponse.json(
+      {
+        error: "Set a new password before continuing.",
+        code: "PASSWORD_CHANGE_REQUIRED",
+      },
+      { status: 428 }
     );
   }
 

@@ -1,14 +1,22 @@
 import { site } from "@/lib/site";
 import { socialIcons } from "./icons";
 
-export function SocialLinks({ className = "" }: { className?: string }) {
+type SocialLink = { id: string; label: string; href: string };
+
+export function SocialLinks({
+  className = "",
+  links = site.socials,
+}: {
+  className?: string;
+  links?: SocialLink[];
+}) {
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      {site.socials.map((s) => {
+      {links.map((s) => {
         const Icon = socialIcons[s.id];
         return (
           <a
-            key={s.id}
+            key={`${s.id}-${s.href}`}
             href={s.href}
             target="_blank"
             rel="noopener noreferrer"

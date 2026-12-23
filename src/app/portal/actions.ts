@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createServerSupabase } from "@/lib/supabase";
+import { mustChangePassword } from "@/lib/password-change";
+import { createServerSupabase, createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 async function requireUser() {
   const supabase = await createServerSupabase();
@@ -11,6 +12,47 @@ async function requireUser() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/portal/login");
   return { supabase, user };
+}
+
+/** Complete the one-time forced password change and clear the server-controlled flag. */
+export async function completePasswordChange(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+  if (password.length < 8) return { ok: false, error: "Password must be at least 8 characters." };
+  if (password !== confirm) return { ok: false, error: "Passwords do not match." };
+
+  const supabase = await createServerSupabase();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session has expired. Sign in again." };
+  if (!mustChangePassword(user)) {
+    return { ok: false, error: "This account does not need a first-login password change." };
+  }
+  if (!serviceConfigured()) {
+    return { ok: false, error: "Password changes are not configured on this site." };
+  }
+
+  const service = createServiceSupabase();
+  const { data: existing, error: lookupError } = await service.auth.admin.getUserById(user.id);
+  if (lookupError || !existing.user) {
+    return { ok: false, error: lookupError?.message ?? "Account not found." };
+  }
+
+  const userMetadata = { ...(existing.user.user_metadata ?? {}) };
+  delete userMetadata.must_change_password;
+  const appMetadata = { ...(existing.user.app_metadata ?? {}) };
+  delete appMetadata.must_change_password;
+
+  const { error: passwordError } = await supabase.auth.updateUser({ password });
+  if (passwordError) return { ok: false, error: passwordError.message };
+
+  const { error } = await service.auth.admin.updateUserById(user.id, {
+    user_metadata: userMetadata,
+    app_metadata: appMetadata,
+  });
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
 }
 
 export async function updateProfile(formData: FormData) {

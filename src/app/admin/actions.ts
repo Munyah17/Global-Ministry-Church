@@ -124,7 +124,8 @@ export async function createStaff(formData: FormData) {
     email,
     password,
     email_confirm: true,
-    user_metadata: { full_name: name, must_change_password: true },
+    user_metadata: { full_name: name },
+    app_metadata: { must_change_password: true },
   });
   if (error || !data.user) {
     redirect(staffUrl("err", error?.message ?? "Could not create the account."));
@@ -184,10 +185,21 @@ export async function resetStaffPassword(formData: FormData) {
   if (!id) return;
   if (password.length < 8) redirect(staffUrl("err", "Password must be at least 8 characters."));
   const target = await staffTarget(sb, id);
-  const { error } = await sb.auth.admin.updateUserById(id, { password });
+  const { data: existing, error: lookupError } = await sb.auth.admin.getUserById(id);
+  if (lookupError || !existing.user) redirect(staffUrl("err", lookupError?.message ?? "Account not found."));
+  const userMetadata = { ...(existing.user.user_metadata ?? {}) };
+  delete userMetadata.must_change_password;
+  const { error } = await sb.auth.admin.updateUserById(id, {
+    password,
+    user_metadata: userMetadata,
+    app_metadata: {
+      ...(existing.user.app_metadata ?? {}),
+      must_change_password: true,
+    },
+  });
   if (error) redirect(staffUrl("err", error.message));
   refreshStaff();
-  redirect(staffUrl("msg", `Password reset for ${target.full_name || "account"}.`));
+  redirect(staffUrl("msg", `Password reset for ${target.full_name || "account"}. They must change it on next sign-in.`));
 }
 
 /** Remove staff access but keep the member account (demote to member). */

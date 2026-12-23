@@ -29,11 +29,14 @@ export default function AdminLoginPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
+    const data = await res.json().catch(() => null);
     if (res.ok) {
       router.push("/admin");
       router.refresh();
+    } else if (data?.code === "PASSWORD_CHANGE_REQUIRED") {
+      router.push("/portal/change-password?next=/admin/login");
+      router.refresh();
     } else {
-      const data = await res.json().catch(() => null);
       setError(data?.error ?? "Sign-in failed. Please try again.");
       setLoading(false);
     }

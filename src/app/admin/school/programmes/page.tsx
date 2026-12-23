@@ -56,6 +56,15 @@ async function Manager({ edit }: { edit: number | null }) {
         <input name="duration_label" placeholder="Duration (e.g. 1 year)" defaultValue={String(e?.duration_label ?? "")} className={inputCls} />
         <textarea name="description" rows={3} placeholder="Description" defaultValue={String(e?.description ?? "")} className={inputCls} />
         <input name="tuition_note" placeholder="Tuition note (e.g. $50/term)" defaultValue={String(e?.tuition_note ?? "")} className={inputCls} />
+        <div className="grid grid-cols-2 gap-3">
+          <input name="fee_amount" type="number" step="0.01" min="0" placeholder="Fee amount (optional)" defaultValue={String(e?.fee_amount ?? "")} className={inputCls} />
+          <select name="requires_programme_id" defaultValue={String(e?.requires_programme_id ?? "")} className={inputCls}>
+            <option value="">— No prerequisite —</option>
+            {(programmes ?? []).filter((x) => !e || x.id !== Number(e.id)).map((x) => (
+              <option key={x.id} value={x.id}>Requires: {x.title}</option>
+            ))}
+          </select>
+        </div>
         <input name="sort_order" type="number" placeholder="Display order" defaultValue={String(e?.sort_order ?? "0")} className={inputCls} />
         <label className="flex items-center gap-2 text-sm font-medium text-navy-800">
           <input type="checkbox" name="published" defaultChecked={e ? Boolean(e.published) : true} className="h-4 w-4 accent-gold-600" />
@@ -90,6 +99,12 @@ async function Manager({ edit }: { edit: number | null }) {
                 </p>
                 {p.description && <p className="mt-1 text-sm text-navy-700/85">{p.description}</p>}
                 {p.tuition_note && <p className="mt-1 text-sm font-semibold text-gold-700">{p.tuition_note}</p>}
+                {p.fee_amount != null && <p className="mt-0.5 text-xs font-semibold text-navy-700/80">Fee: ${Number(p.fee_amount).toFixed(2)}</p>}
+                {p.requires_programme_id && (
+                  <p className="mt-0.5 text-xs text-navy-700/70">
+                    Requires: {(programmes ?? []).find((x) => x.id === p.requires_programme_id)?.title ?? "another programme"}
+                  </p>
+                )}
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <Link href={`/admin/school/programmes?edit=${p.id}`} className="text-xs font-semibold text-navy-600 hover:text-gold-700">

@@ -56,6 +56,7 @@ async function Manager({ edit }: { edit: number | null }) {
         <input name="title" required placeholder="Title" defaultValue={String(e?.title ?? "")} className={inputCls} />
         <select name="kind" defaultValue={String(e?.kind ?? "note")} className={inputCls}>
           <option value="note">Study note</option>
+          <option value="book">Book / textbook</option>
           <option value="link">Link</option>
           <option value="document">Document / file</option>
         </select>
@@ -76,6 +77,10 @@ async function Manager({ edit }: { edit: number | null }) {
         <input name="url" type="url" placeholder="URL (for links/documents)" defaultValue={String(e?.url ?? "")} className={inputCls} />
         <textarea name="body" rows={5} placeholder="Note text (for study notes)" defaultValue={String(e?.body ?? "")} className={inputCls} />
         <label className="flex items-center gap-2 text-sm font-medium text-navy-800">
+          <input type="checkbox" name="required" defaultChecked={e ? Boolean(e.required) : false} className="h-4 w-4 accent-gold-600" />
+          Required reading / purchase
+        </label>
+        <label className="flex items-center gap-2 text-sm font-medium text-navy-800">
           <input type="checkbox" name="published" defaultChecked={e ? Boolean(e.published) : true} className="h-4 w-4 accent-gold-600" />
           Published
         </label>
@@ -94,6 +99,9 @@ async function Manager({ edit }: { edit: number | null }) {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-navy-100 px-2 py-0.5 text-xs font-semibold uppercase text-navy-700">{m.kind}</span>
+                {m.required && (
+                  <span className="rounded-full bg-gold-100 px-2 py-0.5 text-xs font-semibold text-gold-700">required</span>
+                )}
                 <p className="font-semibold text-navy-950">{m.title}</p>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${m.published ? "bg-green-100 text-green-700" : "bg-navy-100 text-navy-600"}`}>
                   {m.published ? "Published" : "Draft"}

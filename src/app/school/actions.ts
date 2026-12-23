@@ -42,6 +42,51 @@ export async function submitApplication(formData: FormData): Promise<ApplyResult
     data: { user },
   } = await supabase.auth.getUser();
 
+  const intake_id = Number(formData.get("intake_id")) || null;
+
+  // Enforce intake availability server-side (schema v5). Reads fail gracefully
+  // on pre-v5 databases — enforcement is simply skipped.
+  if (intake_id) {
+    let { data: intake } = await supabase
+      .from("school_intakes")
+      .select("status, closes_on, capacity")
+      .eq("id", intake_id)
+      .maybeSingle();
+    if (!intake) {
+      // Pre-v5 database without the capacity column — enforce what we can.
+      const legacy = await supabase
+        .from("school_intakes")
+        .select("status, closes_on")
+        .eq("id", intake_id)
+        .maybeSingle();
+      intake = legacy.data ? { ...legacy.data, capacity: null } : null;
+    }
+    if (intake) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (intake.status === "closed") {
+        return { ok: false, error: "That intake is closed — please apply for the next one." };
+      }
+      if (intake.status === "upcoming") {
+        return { ok: false, error: "That intake isn't open for applications yet." };
+      }
+      if (intake.closes_on && intake.closes_on < today) {
+        return { ok: false, error: "Applications for that intake closed — please apply for the next one." };
+      }
+      const capacity = typeof intake.capacity === "number" ? intake.capacity : null;
+      if (capacity !== null && serviceConfigured()) {
+        const sb = createServiceSupabase();
+        const { count } = await sb
+          .from("school_applications")
+          .select("*", { count: "exact", head: true })
+          .eq("intake_id", intake_id)
+          .in("status", ["submitted", "reviewing", "accepted", "waitlisted"]);
+        if ((count ?? 0) >= capacity) {
+          return { ok: false, error: "That intake is full — please contact the school office about the next one." };
+        }
+      }
+    }
+  }
+
   const reference = makeReference();
   const { error } = await supabase.from("school_applications").insert({
     reference,
@@ -50,7 +95,7 @@ export async function submitApplication(formData: FormData): Promise<ApplyResult
     phone: str(formData, "phone"),
     church: str(formData, "church"),
     programme_id: Number(formData.get("programme_id")) || null,
-    intake_id: Number(formData.get("intake_id")) || null,
+    intake_id,
     statement: str(formData, "statement"),
     applicant_id: user?.id ?? null,
   });
