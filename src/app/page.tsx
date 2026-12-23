@@ -36,10 +36,10 @@ export default async function Home() {
               <span className="ml-2 not-italic text-sm font-semibold uppercase tracking-widest text-gold-600">Psalm 122:1</span>
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-6 lg:grid-cols-3">
           {serviceTimes.map((s) => (
-            <div key={s.name} className="flex items-start gap-3">
-              <span className="mt-0.5 text-gold-600">
+            <div key={s.name} className="flex flex-col items-center gap-2 text-center last:col-span-2 lg:last:col-span-1">
+              <span className="text-gold-600">
                 <ClockIcon className="h-5 w-5" />
               </span>
               <div>

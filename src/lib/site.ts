@@ -92,15 +92,27 @@ export const site = {
       photo: "/leaders/apostle-karen-chingwanangwana.jpg",
       contact: "+1 (469) 358-5466",
     },
-    { role: "Council of Elders", name: "Elder Phionah", contact: "+27 83 337 6101" },
+    {
+      role: "Council of Elders HOD",
+      name: "Elder Phionah",
+      photo: "/leaders/elder-phionah.jpg",
+      contact: "+27 83 337 6101",
+    },
     { role: "Secretary General", name: "WOG Laura Rwodzi", contact: "+263 77 959 6011" },
     { role: "Administrator", name: "Teacher Jabulani", contact: "+27 62 811 2051" },
+    {
+      role: "Moderator — Media & Communication",
+      name: "WOG Chiedza",
+      contact: "+44 7921 393079",
+    },
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
   peoplePhotos: {
     "Apostle Karen Chingwanangwana": "/leaders/apostle-karen-chingwanangwana.jpg",
+    "Elder Phionah": "/leaders/elder-phionah.jpg",
     "Apostle Ococo": "/leaders/apostle-ococo.png",
     "Evangelist Esther Shonhiwa": "/leaders/evangelist-esther-shonhiwa.jpg",
+    "Evangelist Winnie": "/leaders/evangelist-winnie.jpg",
     "Pastor Margaret": "/leaders/pastor-margaret.png",
     "Prophetess Trinidad": "/leaders/prophetess-trinidad-mutandadzi.jpg",
     "Teacher Rose": "/leaders/teacher-rose.jpg",
