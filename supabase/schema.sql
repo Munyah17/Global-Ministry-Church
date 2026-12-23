@@ -1149,3 +1149,276 @@ drop trigger if exists protect_super_admin on public.profiles;
 create trigger protect_super_admin
   before delete or update on public.profiles
   for each row execute function private.protect_super_admin();
+
+-- ============================================================
+-- v5 — GSOM learning management: class scheduling, books,
+-- assignments/exams & submissions, numeric grading,
+-- verifiable certificates, intake capacity & programme fees.
+-- Safe to run on an existing v4 database.
+-- ============================================================
+
+-- ---------- programme extensions (prerequisite + fee) ----------
+alter table public.school_programmes
+  add column if not exists requires_programme_id bigint references public.school_programmes (id) on delete set null;
+alter table public.school_programmes
+  add column if not exists fee_amount numeric(12,2);
+
+alter table public.school_programmes
+  drop constraint if exists school_programmes_fee_amount_check;
+alter table public.school_programmes
+  add constraint school_programmes_fee_amount_check
+  check (fee_amount is null or fee_amount >= 0);
+
+-- ---------- intake extensions (programme link + capacity) ----------
+alter table public.school_intakes
+  add column if not exists programme_id bigint references public.school_programmes (id) on delete set null;
+alter table public.school_intakes
+  add column if not exists capacity integer;
+
+alter table public.school_intakes
+  drop constraint if exists school_intakes_capacity_check;
+alter table public.school_intakes
+  add constraint school_intakes_capacity_check
+  check (capacity is null or capacity >= 0);
+
+-- ---------- materials: books + required flag ----------
+alter table public.school_materials
+  drop constraint if exists school_materials_kind_check;
+alter table public.school_materials
+  add constraint school_materials_kind_check
+  check (kind in ('note','link','document','book'));
+
+alter table public.school_materials
+  add column if not exists required boolean not null default false;
+
+-- Tightened read access: enrolled students read published materials for
+-- their own programme (plus school-wide ones); staff read everything.
+drop policy if exists "school_materials: members read published, staff reads all" on public.school_materials;
+drop policy if exists "school_materials: students read own programme, staff reads all" on public.school_materials;
+create policy "school_materials: students read own programme, staff reads all"
+  on public.school_materials for select to authenticated
+  using (
+    private.is_staff() or (
+      published and exists (
+        select 1 from public.school_students s
+        where s.user_id = (select auth.uid())
+          and s.status in ('active','deferred','graduated')
+          and (school_materials.programme_id is null or school_materials.programme_id = s.programme_id)
+      )
+    )
+  );
+
+-- ---------- sessions (class timetable / scheduling) ----------
+create table if not exists public.school_sessions (
+  id           bigint generated always as identity primary key,
+  programme_id bigint references public.school_programmes (id) on delete cascade,
+  module_id    bigint references public.school_modules (id) on delete set null,
+  title        text not null,
+  starts_at    timestamptz not null,
+  ends_at      timestamptz,
+  venue        text not null default '',
+  meeting_url  text not null default '',
+  description  text not null default '',
+  published    boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists school_sessions_programme_starts
+  on public.school_sessions (programme_id, starts_at);
+create index if not exists school_sessions_starts
+  on public.school_sessions (starts_at);
+
+alter table public.school_sessions enable row level security;
+
+drop policy if exists "school_sessions: students read own programme, staff reads all" on public.school_sessions;
+create policy "school_sessions: students read own programme, staff reads all"
+  on public.school_sessions for select to authenticated
+  using (
+    private.is_staff() or (
+      published and exists (
+        select 1 from public.school_students s
+        where s.user_id = (select auth.uid())
+          and s.status in ('active','deferred','graduated')
+          and (school_sessions.programme_id is null or school_sessions.programme_id = s.programme_id)
+      )
+    )
+  );
+
+drop policy if exists "school_sessions: staff write" on public.school_sessions;
+create policy "school_sessions: staff write"
+  on public.school_sessions for insert to authenticated
+  with check (private.is_staff());
+
+drop policy if exists "school_sessions: staff update" on public.school_sessions;
+create policy "school_sessions: staff update"
+  on public.school_sessions for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+drop policy if exists "school_sessions: staff delete" on public.school_sessions;
+create policy "school_sessions: staff delete"
+  on public.school_sessions for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- assignments & exams ----------
+create table if not exists public.school_assignments (
+  id           bigint generated always as identity primary key,
+  programme_id bigint references public.school_programmes (id) on delete cascade,
+  module_id    bigint references public.school_modules (id) on delete set null,
+  kind         text not null default 'assignment' check (kind in ('assignment','exam','test','project')),
+  title        text not null,
+  brief        text not null default '',
+  due_at       timestamptz,
+  max_score    numeric(8,2) check (max_score is null or max_score > 0),
+  published    boolean not null default true,
+  created_at   timestamptz not null default now()
+);
+
+create index if not exists school_assignments_programme_due
+  on public.school_assignments (programme_id, due_at);
+
+alter table public.school_assignments enable row level security;
+
+drop policy if exists "school_assignments: students read own programme, staff reads all" on public.school_assignments;
+create policy "school_assignments: students read own programme, staff reads all"
+  on public.school_assignments for select to authenticated
+  using (
+    private.is_staff() or (
+      published and exists (
+        select 1 from public.school_students s
+        where s.user_id = (select auth.uid())
+          and s.status in ('active','deferred','graduated')
+          and (school_assignments.programme_id is null or school_assignments.programme_id = s.programme_id)
+      )
+    )
+  );
+
+drop policy if exists "school_assignments: staff write" on public.school_assignments;
+create policy "school_assignments: staff write"
+  on public.school_assignments for insert to authenticated
+  with check (private.is_staff());
+
+drop policy if exists "school_assignments: staff update" on public.school_assignments;
+create policy "school_assignments: staff update"
+  on public.school_assignments for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+drop policy if exists "school_assignments: staff delete" on public.school_assignments;
+create policy "school_assignments: staff delete"
+  on public.school_assignments for delete to authenticated
+  using (private.is_staff());
+
+-- ---------- submissions (student work; graded by staff) ----------
+-- Students can insert their own work and delete it while ungraded
+-- (re-submitting = delete + insert) so they can never alter grading columns.
+create table if not exists public.school_submissions (
+  id            bigint generated always as identity primary key,
+  assignment_id bigint not null references public.school_assignments (id) on delete cascade,
+  student_id    bigint not null references public.school_students (id) on delete cascade,
+  body          text not null default '',
+  url           text not null default '',
+  submitted_at  timestamptz not null default now(),
+  score         numeric(8,2) check (score is null or score >= 0),
+  feedback      text not null default '',
+  graded_at     timestamptz,
+  created_at    timestamptz not null default now(),
+  unique (assignment_id, student_id)
+);
+
+create index if not exists school_submissions_assignment
+  on public.school_submissions (assignment_id);
+create index if not exists school_submissions_student
+  on public.school_submissions (student_id);
+
+alter table public.school_submissions enable row level security;
+
+drop policy if exists "school_submissions: student reads own, admin reads all" on public.school_submissions;
+create policy "school_submissions: student reads own, admin reads all"
+  on public.school_submissions for select to authenticated
+  using (
+    private.is_admin() or exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "school_submissions: student submits own work" on public.school_submissions;
+create policy "school_submissions: student submits own work"
+  on public.school_submissions for insert to authenticated
+  with check (
+    exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+    and exists (
+      select 1 from public.school_assignments a
+      where a.id = assignment_id and a.published
+    )
+  );
+
+drop policy if exists "school_submissions: student deletes own ungraded" on public.school_submissions;
+create policy "school_submissions: student deletes own ungraded"
+  on public.school_submissions for delete to authenticated
+  using (
+    score is null and exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "school_submissions: admin write" on public.school_submissions;
+create policy "school_submissions: admin write"
+  on public.school_submissions for insert to authenticated
+  with check (private.is_admin());
+
+drop policy if exists "school_submissions: admin update" on public.school_submissions;
+create policy "school_submissions: admin update"
+  on public.school_submissions for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+drop policy if exists "school_submissions: admin delete" on public.school_submissions;
+create policy "school_submissions: admin delete"
+  on public.school_submissions for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- results: numeric grading + assessment kind ----------
+alter table public.school_results
+  add column if not exists kind text not null default 'assessment';
+alter table public.school_results
+  add column if not exists score numeric(8,2);
+alter table public.school_results
+  add column if not exists max_score numeric(8,2);
+
+alter table public.school_results
+  drop constraint if exists school_results_kind_check;
+alter table public.school_results
+  add constraint school_results_kind_check
+  check (kind in ('assignment','exam','test','project','module','assessment','overall','other'));
+
+alter table public.school_results
+  drop constraint if exists school_results_score_check;
+alter table public.school_results
+  add constraint school_results_score_check
+  check (
+    (score is null or score >= 0)
+    and (max_score is null or max_score > 0)
+    and (score is null or max_score is null or score <= max_score)
+  );
+
+create index if not exists school_results_student
+  on public.school_results (student_id);
+
+-- ---------- awards: verifiable certificates ----------
+alter table public.school_awards
+  add column if not exists certificate_no text not null default '';
+alter table public.school_awards
+  add column if not exists verify_code text not null default '';
+alter table public.school_awards
+  add column if not exists file_url text not null default '';
+
+create unique index if not exists school_awards_verify_code_key
+  on public.school_awards (verify_code) where verify_code <> '';
+create unique index if not exists school_awards_certificate_no_key
+  on public.school_awards (certificate_no) where certificate_no <> '';
