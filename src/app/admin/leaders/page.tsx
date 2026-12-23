@@ -18,12 +18,13 @@ export default async function AdminLeadersPage({
   const { edit, f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard>
+    <AdminGuard min="super_admin">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Leadership</h1>
         <p className="mt-1 text-sm text-navy-700/75">
           Profiles shown on the About page — photo, name, position and contact details.
+          Because this is the public-facing team roster, only the super admin can change it.
         </p>
         {serviceConfigured() ? <Manager edit={Number(edit) || null} filter={f ?? "all"} /> : <SupabaseNotice />}
       </div>

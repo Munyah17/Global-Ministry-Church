@@ -17,6 +17,10 @@ export async function POST(req: Request) {
   return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 }
 
+/** The shared master passcode always grants the "admin" role — never super_admin.
+ *  super_admin sessions are only issued to the protected super_admin portal account
+ *  via email/password sign-in below, so passcode holders cannot manage staff,
+ *  leadership profiles or role assignments. */
 async function passcodeLogin(given: string) {
   const expected = adminPasscode();
   const a = Buffer.from(given);

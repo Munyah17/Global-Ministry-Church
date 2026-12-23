@@ -2,6 +2,14 @@
 // Emails: <firstname>@talithacumiglobalmin.org, one shared temporary password,
 // must_change_password flag in auth metadata → forced change on first login.
 // Run: node scripts/create-leader-accounts.mjs
+//
+// NOTE: staff/team management in the admin dashboard is super-admin-only, so this
+// script (service role key) is the bootstrap path for staff accounts. However the
+// private.protect_super_admin trigger blocks granting super_admin or the
+// super_admin_eligible flag through ANY client — including the service key. To seat
+// a super admin you must deliberately drop the trigger in the SQL editor first,
+// run this script (or update the row), then re-create the trigger from
+// supabase/schema.sql. Never leave the trigger dropped.
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
 

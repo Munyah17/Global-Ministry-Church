@@ -19,10 +19,15 @@ export default async function MembersPage({
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Members</h1>
         <p className="mt-1 text-sm text-navy-700/75">
-          Registered member accounts — assign portal roles (member, editor, admin). The super
-          admin is fixed and cannot be changed or deleted.
+          Registered member accounts. Only the super admin can assign portal roles (member,
+          editor, admin) — other staff can view this list. The super admin is fixed and
+          cannot be changed or deleted.
         </p>
-        {serviceConfigured() ? <MembersTable roleFilter={roleFilter ?? "all"} /> : <SupabaseNotice />}
+        {serviceConfigured() ? (
+          <MembersTable roleFilter={roleFilter ?? "all"} canEditRoles={role === "super_admin"} />
+        ) : (
+          <SupabaseNotice />
+        )}
       </div>
     </AdminGuard>
   );
@@ -35,7 +40,7 @@ const ROLE_BADGE: Record<string, string> = {
   member: "text-navy-600",
 };
 
-async function MembersTable({ roleFilter }: { roleFilter: string }) {
+async function MembersTable({ roleFilter, canEditRoles }: { roleFilter: string; canEditRoles: boolean }) {
   const sb = createServiceSupabase();
   const [{ data: all }, { data: signups }] = await Promise.all([
     sb.from("profiles").select("*").order("created_at", { ascending: false }),
@@ -105,7 +110,7 @@ async function MembersTable({ roleFilter }: { roleFilter: string }) {
                 <td className="px-5 py-4 text-right">
                   {locked ? (
                     <span className="text-xs font-semibold text-navy-500">Protected</span>
-                  ) : (
+                  ) : canEditRoles ? (
                     <form action={setMemberRole} className="flex items-center justify-end gap-2">
                       <input type="hidden" name="id" value={m.id} />
                       <select
@@ -121,6 +126,10 @@ async function MembersTable({ roleFilter }: { roleFilter: string }) {
                         Set
                       </button>
                     </form>
+                  ) : (
+                    <span className="text-xs text-navy-500" title="Only the super admin can change roles">
+                      Super admin only
+                    </span>
                   )}
                 </td>
               </tr>

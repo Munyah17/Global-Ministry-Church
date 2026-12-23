@@ -235,9 +235,9 @@ export async function sendMailAction(formData: FormData) {
   revalidatePath("/admin/mail");
 }
 
-// ---------- leaders (staff) ----------
+// ---------- leaders (super admin only — public-facing team roster) ----------
 export async function upsertLeader(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("super_admin");
   const name = str(formData, "name");
   if (!name) return;
   const row = {
@@ -258,7 +258,7 @@ export async function upsertLeader(formData: FormData) {
 }
 
 export async function deleteLeader(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("super_admin");
   const id = idOf(formData);
   if (id) await sb.from("leaders").delete().eq("id", id);
   revalidatePath("/admin/leaders");

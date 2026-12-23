@@ -71,9 +71,11 @@ export async function deleteSermon(formData: FormData) {
 }
 
 /** Set a member's portal role; keeps is_admin in sync for v1 compatibility.
- *  super_admin is never assignable or removable here — it's protected in the DB too. */
+ *  super_admin only — role assignment controls who can manage money, people and
+ *  content, so it sits with the single super admin. The super_admin row itself is
+ *  never assignable or removable here — it's protected in the DB too. */
 export async function setMemberRole(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("super_admin");
   const id = String(formData.get("id") ?? "");
   const role = String(formData.get("role") ?? "");
   if (!id || !["member", "editor", "admin"].includes(role)) return;
@@ -109,7 +111,7 @@ function refreshStaff() {
 
 /** Create a staff login (Supabase auth user) and give it a staff role. */
 export async function createStaff(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("super_admin");
   const name = String(formData.get("full_name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -142,7 +144,7 @@ export async function createStaff(formData: FormData) {
 
 /** Edit a staff member's profile fields + role. */
 export async function updateStaff(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("super_admin");
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("full_name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -161,7 +163,7 @@ export async function updateStaff(formData: FormData) {
 
 /** Suspend (ban) or reactivate a staff login. */
 export async function setStaffSuspended(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("super_admin");
   const id = String(formData.get("id") ?? "");
   const suspend = String(formData.get("suspend")) === "1";
   if (!id) return;
@@ -176,7 +178,7 @@ export async function setStaffSuspended(formData: FormData) {
 
 /** Set a new password for a staff login. */
 export async function resetStaffPassword(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("super_admin");
   const id = String(formData.get("id") ?? "");
   const password = String(formData.get("password") ?? "");
   if (!id) return;
@@ -190,7 +192,7 @@ export async function resetStaffPassword(formData: FormData) {
 
 /** Remove staff access but keep the member account (demote to member). */
 export async function demoteStaff(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("super_admin");
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   const target = await staffTarget(sb, id);
@@ -201,7 +203,7 @@ export async function demoteStaff(formData: FormData) {
 
 /** Permanently delete the staff account (auth user + profile). */
 export async function deleteStaff(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("super_admin");
   const id = String(formData.get("id") ?? "");
   if (!id) return;
   const target = await staffTarget(sb, id);

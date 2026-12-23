@@ -32,13 +32,14 @@ export default async function AdminStaffPage({
   const { edit, role: roleFilter, status, msg, err } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard min="admin">
+    <AdminGuard min="super_admin">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Staff management</h1>
         <p className="mt-1 text-sm text-navy-700/75">
           People who can sign in to the member portal with staff roles — editors manage
-          content, admins also manage money and people. The super admin is protected.
+          content, admins also manage money and people. Only the super admin can create,
+          edit or remove staff accounts, and the super admin account itself is protected.
         </p>
         {msg && (
           <p className="mt-5 rounded-xl border border-green-600/30 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">

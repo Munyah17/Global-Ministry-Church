@@ -50,6 +50,16 @@ const links: NavEntry[] = [
     ],
   },
   {
+    label: "Website", min: "admin", icon: GearIcon,
+    children: [
+      { href: "/admin/site", label: "Site builder" },
+      { href: "/admin/site#identity", label: "Identity & contact" },
+      { href: "/admin/site#appearance", label: "Theme & logo" },
+      { href: "/admin/site#navigation", label: "Navigation" },
+      { href: "/admin/site#pages", label: "Page content" },
+    ],
+  },
+  {
     label: "Posts", min: "editor", icon: DocIcon,
     children: [
       { href: "/admin/posts", label: "All posts" },
@@ -104,7 +114,7 @@ const links: NavEntry[] = [
     ],
   },
   {
-    label: "Leaders", min: "editor", icon: StarIcon,
+    label: "Leaders", min: "super_admin", icon: StarIcon,
     children: [
       { href: "/admin/leaders", label: "Whole team" },
       { href: "/admin/leaders?f=published", label: "Published" },
@@ -137,8 +147,10 @@ const links: NavEntry[] = [
       { href: "/admin/school/applications", label: "Applications" },
       { href: "/admin/school/students", label: "Students" },
       { href: "/admin/school/intakes", label: "Intakes & updates" },
-      { href: "/admin/school/materials", label: "Materials" },
       { href: "/admin/school/programmes", label: "Programmes" },
+      { href: "/admin/school/schedule", label: "Class schedule" },
+      { href: "/admin/school/assignments", label: "Assignments & exams" },
+      { href: "/admin/school/materials", label: "Notes & books" },
     ],
   },
   {
@@ -161,7 +173,7 @@ const links: NavEntry[] = [
     ],
   },
   {
-    label: "Staff", min: "admin", icon: ShieldIcon,
+    label: "Staff", min: "super_admin", icon: ShieldIcon,
     children: [
       { href: "/admin/staff", label: "All staff" },
       { href: "/admin/staff?role=admin", label: "Admins" },
