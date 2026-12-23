@@ -27,6 +27,7 @@ export const site = {
   nav: [
     { label: "Home", href: "/" },
     { label: "About Us", href: "/about" },
+    { label: "Statement of Faith", href: "/statement-of-faith" },
     { label: "Departments", href: "/departments" },
     { label: "Our Ministries", href: "/ministries" },
     { label: "School of Ministry", href: "/school" },
