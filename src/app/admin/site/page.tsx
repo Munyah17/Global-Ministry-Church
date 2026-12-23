@@ -316,6 +316,7 @@ export default async function AdminSitePage({
               />
             </SectionForm>
 
+            <div id="pages" className="scroll-mt-28" style={{ marginBlockEnd: 0 }} aria-hidden="true" />
             <SectionForm
               id="home"
               title="Homepage copy"
