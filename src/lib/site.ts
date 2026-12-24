@@ -116,6 +116,11 @@ export const site = {
       name: "Bishop Lewin & Overseer Tecla Takavarasha",
       photo: "/leaders/bishop-lewin-overseer-tecla-takavarasha.jpg",
     },
+    {
+      role: "Council of Elders",
+      name: "Elder Wendy Tapera",
+      photo: "/leaders/elder-wendy-tapera.jpg",
+    },
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
   peoplePhotos: {
@@ -123,6 +128,7 @@ export const site = {
     "Elder Phionah": "/leaders/elder-phionah.jpg",
     "Elder Perseverance Hadebe": "/leaders/elder-perseverance-hadebe.jpg",
     "Bishop Lewin & Overseer Tecla Takavarasha": "/leaders/bishop-lewin-overseer-tecla-takavarasha.jpg",
+    "Elder Wendy Tapera": "/leaders/elder-wendy-tapera.jpg",
     "Apostle Ococo": "/leaders/apostle-ococo.png",
     "Evangelist Esther Shonhiwa": "/leaders/evangelist-esther-shonhiwa.jpg",
     "Evangelist Winnie": "/leaders/evangelist-winnie.jpg",
