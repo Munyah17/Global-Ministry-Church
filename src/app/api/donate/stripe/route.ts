@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   }
 
   const tuition = body.purpose === "tuition";
+  const reference = String(body.reference ?? "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 120);
   const origin = new URL(req.url).origin;
   const params = new URLSearchParams({
     mode: "payment",
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
       ? `${origin}/portal/school?status=success`
       : `${origin}/donate?status=success`,
     cancel_url: tuition
-      ? `${origin}/portal/school?status=cancelled`
+      ? `${origin}/portal/school?status=cancelled${reference ? `&reference=${encodeURIComponent(reference)}` : ""}`
       : `${origin}/donate?status=cancelled`,
     "line_items[0][price_data][currency]": (process.env.DONATE_CURRENCY ?? "usd").toLowerCase(),
     "line_items[0][price_data][unit_amount]": String(amount),
@@ -39,6 +40,11 @@ export async function POST(req: Request) {
       ? "Thank you — keep your confirmation for the school office."
       : "Thank you for sowing into the work of God.",
   });
+  if (tuition && reference) {
+    params.set("client_reference_id", reference);
+    params.set("metadata[reference]", reference);
+    params.set("payment_intent_data[metadata][reference]", reference);
+  }
 
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",

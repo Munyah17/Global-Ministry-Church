@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
@@ -12,7 +13,12 @@ async function serviceOrFail(min: AdminRole = "admin") {
 }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
-const num = (fd: FormData, k: string) => Number(fd.get(k)) || null;
+const num = (fd: FormData, k: string) => {
+  const raw = String(fd.get(k) ?? "").trim();
+  if (!raw) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+};
 const idOf = (fd: FormData) => Number(fd.get("id")) || null;
 /** datetime-local input → ISO timestamptz (server-local interpretation). */
 const dtOf = (fd: FormData, k: string) => {
@@ -23,11 +29,24 @@ const dtOf = (fd: FormData, k: string) => {
 };
 
 type Sb = ReturnType<typeof createServiceSupabase>;
+type WriteResult = {
+  error: { message: string; code?: string | null } | null;
+};
+
+/** Await a PostgREST write and make failures visible instead of silent. */
+async function must(query: unknown, label: string) {
+  const { error } = await (query as Promise<WriteResult>);
+  if (error) throw new Error(`${label}: ${error.message}`);
+}
+
+function isMissingColumnError(error: { message: string; code?: string | null }) {
+  return error.code === "PGRST204" || error.code === "42703" || error.message.includes("schema cache");
+}
 
 /**
  * Writes a row; if the database hasn't had schema v5 applied yet the write
  * fails on unknown columns — retry once without the v5-only keys so the
- * pre-v5 behaviour keeps working.
+ * pre-v5 behaviour keeps working. Other failures are never swallowed.
  */
 async function upsertRow(
   sb: Sb,
@@ -36,15 +55,19 @@ async function upsertRow(
   id: number | null,
   v5Keys: string[] = []
 ) {
+  const label = `${id ? "update" : "insert"} ${table}`;
   const write = (r: Record<string, unknown>) =>
     id ? sb.from(table).update(r).eq("id", id) : sb.from(table).insert(r);
   const { error } = await write(row);
-  if (error && v5Keys.length > 0) {
+  if (!error) return;
+  if (v5Keys.length > 0 && isMissingColumnError(error)) {
     const legacy = Object.fromEntries(
       Object.entries(row).filter(([k]) => !v5Keys.includes(k))
     );
-    await write(legacy);
+    await must(write(legacy), label);
+    return;
   }
+  throw new Error(`${label}: ${error.message}`);
 }
 
 const SCHOOL_PATHS = ["/admin/school", "/school", "/portal/school"];
@@ -76,7 +99,7 @@ export async function upsertSchoolProgramme(formData: FormData) {
 export async function deleteSchoolProgramme(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("school_programmes").delete().eq("id", id);
+  if (id) await must(sb.from("school_programmes").delete().eq("id", id), "delete programme");
   revalidate("/admin/school/programmes");
 }
 
@@ -93,15 +116,15 @@ export async function upsertSchoolModule(formData: FormData) {
     sort_order: Number(formData.get("sort_order")) || 0,
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_modules").update(row).eq("id", id);
-  else await sb.from("school_modules").insert(row);
+  if (id) await must(sb.from("school_modules").update(row).eq("id", id), "update module");
+  else await must(sb.from("school_modules").insert(row), "insert module");
   revalidate("/admin/school/programmes");
 }
 
 export async function deleteSchoolModule(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("school_modules").delete().eq("id", id);
+  if (id) await must(sb.from("school_modules").delete().eq("id", id), "delete module");
   revalidate("/admin/school/programmes");
 }
 
@@ -129,7 +152,7 @@ export async function upsertSchoolIntake(formData: FormData) {
 export async function deleteSchoolIntake(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("school_intakes").delete().eq("id", id);
+  if (id) await must(sb.from("school_intakes").delete().eq("id", id), "delete intake");
   revalidate("/admin/school/intakes", "/school/apply");
 }
 
@@ -149,15 +172,15 @@ export async function upsertSchoolUpdate(formData: FormData) {
     published: formData.get("published") === "on",
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_updates").update(row).eq("id", id);
-  else await sb.from("school_updates").insert(row);
+  if (id) await must(sb.from("school_updates").update(row).eq("id", id), "update school update");
+  else await must(sb.from("school_updates").insert(row), "insert school update");
   revalidate("/admin/school/intakes");
 }
 
 export async function deleteSchoolUpdate(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("school_updates").delete().eq("id", id);
+  if (id) await must(sb.from("school_updates").delete().eq("id", id), "delete school update");
   revalidate("/admin/school/intakes");
 }
 
@@ -168,23 +191,26 @@ export async function decideApplication(formData: FormData) {
   if (!id) return;
   const status = str(formData, "status");
   if (!["submitted", "reviewing", "accepted", "waitlisted", "rejected"].includes(status)) return;
-  await sb
-    .from("school_applications")
-    .update({
-      status,
-      decision_note: str(formData, "decision_note"),
-      decided_at: new Date().toISOString(),
-      applicant_id: str(formData, "applicant_id") || null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
+  await must(
+    sb
+      .from("school_applications")
+      .update({
+        status,
+        decision_note: str(formData, "decision_note"),
+        decided_at: new Date().toISOString(),
+        applicant_id: str(formData, "applicant_id") || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id),
+    "update application"
+  );
   revalidate("/admin/school/applications");
 }
 
 export async function deleteApplication(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("school_applications").delete().eq("id", id);
+  if (id) await must(sb.from("school_applications").delete().eq("id", id), "delete application");
   revalidate("/admin/school/applications");
 }
 
@@ -206,15 +232,15 @@ export async function upsertStudent(formData: FormData) {
     enrolled_on: str(formData, "enrolled_on") || new Date().toISOString().slice(0, 10),
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_students").update(row).eq("id", id);
-  else await sb.from("school_students").insert(row);
+  if (id) await must(sb.from("school_students").update(row).eq("id", id), "update student");
+  else await must(sb.from("school_students").insert(row), "insert student");
   revalidate("/admin/school/students");
 }
 
 export async function deleteStudent(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("school_students").delete().eq("id", id);
+  if (id) await must(sb.from("school_students").delete().eq("id", id), "delete student");
   revalidate("/admin/school/students");
 }
 
@@ -242,7 +268,7 @@ export async function upsertSchoolMaterial(formData: FormData) {
 export async function deleteSchoolMaterial(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("school_materials").delete().eq("id", id);
+  if (id) await must(sb.from("school_materials").delete().eq("id", id), "delete material");
   revalidate("/admin/school/materials");
 }
 
@@ -275,7 +301,7 @@ export async function upsertSchoolResult(formData: FormData) {
 export async function deleteSchoolResult(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("school_results").delete().eq("id", id);
+  if (id) await must(sb.from("school_results").delete().eq("id", id), "delete result");
   revalidate("/admin/school/students");
 }
 
@@ -285,13 +311,17 @@ export async function addSchoolAward(formData: FormData) {
   const student_id = num(formData, "student_id");
   const title = str(formData, "title");
   if (!student_id || !title) return;
+  const suppliedVerifyCode = str(formData, "verify_code");
+  if (suppliedVerifyCode && suppliedVerifyCode.length < 10) {
+    throw new Error("Verify codes must be at least 10 characters; leave blank to auto-generate one");
+  }
   const row = {
     student_id,
     title,
     note: str(formData, "note"),
     awarded_on: str(formData, "awarded_on") || new Date().toISOString().slice(0, 10),
     certificate_no: str(formData, "certificate_no"),
-    verify_code: str(formData, "verify_code"),
+    verify_code: suppliedVerifyCode || `GSOM-${crypto.randomBytes(5).toString("hex").toUpperCase()}`,
     file_url: str(formData, "file_url"),
   };
   await upsertRow(sb, "school_awards", row, idOf(formData), [
@@ -305,7 +335,7 @@ export async function addSchoolAward(formData: FormData) {
 export async function deleteSchoolAward(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("school_awards").delete().eq("id", id);
+  if (id) await must(sb.from("school_awards").delete().eq("id", id), "delete award");
   revalidate("/admin/school/students");
 }
 
@@ -327,15 +357,15 @@ export async function upsertSchoolFee(formData: FormData) {
     paid_on: str(formData, "paid_on") || new Date().toISOString().slice(0, 10),
   };
   const id = idOf(formData);
-  if (id) await sb.from("school_fees").update(row).eq("id", id);
-  else await sb.from("school_fees").insert(row);
+  if (id) await must(sb.from("school_fees").update(row).eq("id", id), "update fee");
+  else await must(sb.from("school_fees").insert(row), "insert fee");
   revalidate("/admin/school/students");
 }
 
 export async function deleteSchoolFee(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("school_fees").delete().eq("id", id);
+  if (id) await must(sb.from("school_fees").delete().eq("id", id), "delete fee");
   revalidate("/admin/school/students");
 }
 
@@ -345,12 +375,16 @@ export async function upsertSchoolSession(formData: FormData) {
   const title = str(formData, "title");
   const starts_at = dtOf(formData, "starts_at");
   if (!title || !starts_at) return;
+  const ends_at = dtOf(formData, "ends_at");
+  if (ends_at && new Date(ends_at).getTime() <= new Date(starts_at).getTime()) {
+    throw new Error("Session end time must be after the start time");
+  }
   const row = {
     title,
     programme_id: num(formData, "programme_id"),
     module_id: num(formData, "module_id"),
     starts_at,
-    ends_at: dtOf(formData, "ends_at"),
+    ends_at,
     venue: str(formData, "venue"),
     meeting_url: str(formData, "meeting_url"),
     description: str(formData, "description"),
@@ -363,7 +397,7 @@ export async function upsertSchoolSession(formData: FormData) {
 export async function deleteSchoolSession(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("school_sessions").delete().eq("id", id);
+  if (id) await must(sb.from("school_sessions").delete().eq("id", id), "delete session");
   revalidate("/admin/school/schedule");
 }
 
@@ -390,7 +424,7 @@ export async function upsertSchoolAssignment(formData: FormData) {
 export async function deleteSchoolAssignment(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("school_assignments").delete().eq("id", id);
+  if (id) await must(sb.from("school_assignments").delete().eq("id", id), "delete assignment");
   revalidate("/admin/school/assignments");
 }
 
@@ -400,20 +434,46 @@ export async function gradeSchoolSubmission(formData: FormData) {
   const id = idOf(formData);
   if (!id) return;
   const score = num(formData, "score");
-  await sb
+  if (score !== null && score < 0) throw new Error("Score cannot be negative");
+
+  const { data: submission, error: lookupError } = await sb
     .from("school_submissions")
-    .update({
-      score,
-      feedback: str(formData, "feedback"),
-      graded_at: score === null ? null : new Date().toISOString(),
-    })
-    .eq("id", id);
+    .select("id, assignment_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (lookupError) throw new Error(`lookup submission: ${lookupError.message}`);
+  if (!submission) return;
+
+  const { data: assignment, error: assignmentError } = await sb
+    .from("school_assignments")
+    .select("max_score")
+    .eq("id", submission.assignment_id)
+    .maybeSingle();
+  if (assignmentError) throw new Error(`lookup assignment: ${assignmentError.message}`);
+  const maxScore = assignment?.max_score === null || assignment?.max_score === undefined
+    ? null
+    : Number(assignment.max_score);
+  if (score !== null && maxScore !== null && Number.isFinite(maxScore) && score > maxScore) {
+    throw new Error(`Score cannot exceed the assignment maximum of ${maxScore}`);
+  }
+
+  await must(
+    sb
+      .from("school_submissions")
+      .update({
+        score,
+        feedback: str(formData, "feedback"),
+        graded_at: score === null ? null : new Date().toISOString(),
+      })
+      .eq("id", id),
+    "grade submission"
+  );
   revalidate("/admin/school/assignments");
 }
 
 export async function deleteSchoolSubmission(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("school_submissions").delete().eq("id", id);
+  if (id) await must(sb.from("school_submissions").delete().eq("id", id), "delete submission");
   revalidate("/admin/school/assignments");
 }

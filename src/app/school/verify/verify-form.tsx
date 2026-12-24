@@ -27,9 +27,9 @@ export function VerifyForm() {
       <form onSubmit={onSubmit} className="card space-y-5 p-6 sm:p-8">
         <label className="block">
           <span className="mb-1.5 block text-sm font-semibold text-navy-950">
-            Verify code or certificate number
+            Verify code
           </span>
-          <input name="code" required placeholder="e.g. GSOM-CERT-2026-001" className={`${inputCls} uppercase`} />
+          <input name="code" required placeholder="e.g. GSOM-7F3A9C2E1B" className={`${inputCls} uppercase`} />
         </label>
         {error && (
           <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</p>
@@ -76,12 +76,6 @@ export function VerifyForm() {
                 })}
               </dd>
             </div>
-            {result.note && (
-              <div className="flex justify-between gap-4">
-                <dt className="text-navy-700/70">Note</dt>
-                <dd className="font-semibold text-navy-950">{result.note}</dd>
-              </div>
-            )}
           </dl>
         </div>
       )}

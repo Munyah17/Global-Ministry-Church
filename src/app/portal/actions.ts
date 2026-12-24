@@ -11,6 +11,7 @@ async function requireUser() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/portal/login");
+  if (mustChangePassword(user)) redirect("/portal/change-password");
   return { supabase, user };
 }
 
@@ -121,7 +122,7 @@ export async function logTuitionPayment(
   const { supabase } = await requireUser();
   if (!Number.isFinite(amount) || amount <= 0) return;
   // RLS restricts this to the student's own pending records.
-  await supabase.from("school_fees").insert({
+  const { error } = await supabase.from("school_fees").insert({
     student_id: studentId,
     amount,
     method,
@@ -129,5 +130,30 @@ export async function logTuitionPayment(
     status: "pending",
     note: "Online checkout",
   });
+  if (error) throw new Error("Could not record the pending tuition payment.");
+  revalidatePath("/portal/school");
+}
+
+/** Remove a pending checkout row when checkout could not even be started. */
+export async function discardPendingTuitionPayment(studentId: number, reference: string) {
+  const { supabase, user } = await requireUser();
+  const safeReference = reference.trim().slice(0, 120);
+  if (!safeReference || !serviceConfigured()) return;
+
+  const { data: student } = await supabase
+    .from("school_students")
+    .select("id")
+    .eq("id", studentId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (!student) return;
+
+  const { error } = await createServiceSupabase()
+    .from("school_fees")
+    .delete()
+    .eq("student_id", studentId)
+    .eq("reference", safeReference)
+    .eq("status", "pending");
+  if (error) throw new Error("Could not discard the pending tuition payment.");
   revalidatePath("/portal/school");
 }

@@ -23,16 +23,18 @@ export async function POST(req: Request) {
   }
 
   const tuition = body.purpose === "tuition";
+  const suppliedReference = String(body.reference ?? "").replace(/[^a-zA-Z0-9-]/g, "").slice(0, 120);
+  const reference = tuition && suppliedReference ? suppliedReference : `GMC-${Date.now()}`;
   const origin = new URL(req.url).origin;
   const fields: [string, string][] = [
     ["id", id],
-    ["reference", `GMC-${Date.now()}`],
+    ["reference", reference],
     ["amount", amount.toFixed(2)],
     ["additionalinfo", tuition ? "GSOM Tuition" : "Donation / Offering"],
     [
       "returnurl",
       process.env.PAYNOW_RETURN_URL ??
-        `${origin}${tuition ? "/portal/school" : "/donate"}?status=complete`,
+        `${origin}${tuition ? "/portal/school" : "/donate"}?checkout=complete`,
     ],
     ["resulturl", process.env.PAYNOW_RESULT_URL ?? `${origin}/api/donate/paynow`],
     ["status", "Message"],

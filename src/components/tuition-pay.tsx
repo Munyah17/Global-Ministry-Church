@@ -1,12 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import { logTuitionPayment } from "@/app/portal/actions";
+import { useEffect, useRef, useState } from "react";
+import { discardPendingTuitionPayment, logTuitionPayment } from "@/app/portal/actions";
 
 const inputCls =
   "w-full rounded-xl border border-navy-200 bg-navy-50/50 px-4 py-3 text-sm outline-none transition focus:border-gold-500 focus:bg-white focus:ring-2 focus:ring-gold-500/30";
 
 type Method = "stripe" | "paynow";
+
+
+export function TuitionCancellationCleanup({
+  studentId,
+  reference,
+}: {
+  studentId: number;
+  reference: string;
+}) {
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    discardPendingTuitionPayment(studentId, reference).catch(() => null);
+  }, [studentId, reference]);
+
+  return null;
+}
 
 export function TuitionPay({
   studentId,
@@ -28,18 +47,22 @@ export function TuitionPay({
       return;
     }
     setBusy(true);
+    let reference = "";
     try {
-      const reference = `FEE-${studentId}-${Date.now()}`;
+      reference = `FEE-${studentId}-${Date.now()}`;
       await logTuitionPayment(studentId, value, method, reference);
       const res = await fetch(`/api/donate/${method}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: value, purpose: "tuition" }),
+        body: JSON.stringify({ amount: value, purpose: "tuition", reference }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(body.error ?? "Could not start payment.");
+      if (!res.ok || typeof body.url !== "string" || !body.url) {
+        throw new Error(body.error ?? "Could not start payment.");
+      }
       window.location.href = body.url;
     } catch (err) {
+      await discardPendingTuitionPayment(studentId, reference).catch(() => null);
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setBusy(false);
     }

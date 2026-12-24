@@ -651,7 +651,7 @@ alter table public.prayer_requests enable row level security;
 drop policy if exists "prayer_requests: anyone submits" on public.prayer_requests;
 create policy "prayer_requests: anyone submits"
   on public.prayer_requests for insert to anon, authenticated
-  with check (true);
+  with check (status = 'new');
 
 drop policy if exists "prayer_requests: admin reads" on public.prayer_requests;
 create policy "prayer_requests: admin reads"
@@ -841,7 +841,12 @@ alter table public.school_applications enable row level security;
 drop policy if exists "school_applications: anyone applies" on public.school_applications;
 create policy "school_applications: anyone applies"
   on public.school_applications for insert to anon, authenticated
-  with check (true);
+  with check (
+    status = 'submitted'
+    and decision_note = ''
+    and decided_at is null
+    and (applicant_id is null or applicant_id = (select auth.uid()))
+  );
 
 drop policy if exists "school_applications: applicant reads own, admin reads all" on public.school_applications;
 create policy "school_applications: applicant reads own, admin reads all"
@@ -1037,6 +1042,20 @@ drop policy if exists "school_fees: student logs own pending payment" on public.
 create policy "school_fees: student logs own pending payment"
   on public.school_fees for insert to authenticated
   with check (
+    status = 'pending'
+    and method in ('stripe','paynow')
+    and note = 'Online checkout'
+    and paid_on = current_date
+    and exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+  );
+
+drop policy if exists "school_fees: student deletes own pending" on public.school_fees;
+create policy "school_fees: student deletes own pending"
+  on public.school_fees for delete to authenticated
+  using (
     status = 'pending' and exists (
       select 1 from public.school_students s
       where s.id = student_id and s.user_id = (select auth.uid())
@@ -1310,8 +1329,8 @@ create policy "school_assignments: staff delete"
   using (private.is_staff());
 
 -- ---------- submissions (student work; graded by staff) ----------
--- Students can insert their own work and delete it while ungraded
--- (re-submitting = delete + insert) so they can never alter grading columns.
+-- Students can insert, edit or withdraw their own work while ungraded.
+-- A trigger prevents them from changing ownership or grading columns.
 create table if not exists public.school_submissions (
   id            bigint generated always as identity primary key,
   assignment_id bigint not null references public.school_assignments (id) on delete cascade,
@@ -1333,6 +1352,63 @@ create index if not exists school_submissions_student
 
 alter table public.school_submissions enable row level security;
 
+-- Staff (including the service role used by server actions) may grade;
+-- students may only edit their answer fields while the row is ungraded.
+create or replace function private.protect_school_submission_student_update()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.role()) = 'service_role' or private.is_admin() then
+    return new;
+  end if;
+  if old.score is not null then
+    raise exception 'Graded submissions cannot be changed';
+  end if;
+  if new.id is distinct from old.id
+     or new.assignment_id <> old.assignment_id
+     or new.student_id <> old.student_id
+     or new.score is distinct from old.score
+     or new.feedback is distinct from old.feedback
+     or new.graded_at is distinct from old.graded_at
+     or new.created_at is distinct from old.created_at then
+    raise exception 'Only submission answers can be changed';
+  end if;
+  new.submitted_at := now();
+  return new;
+end;
+$$;
+
+create or replace function private.protect_school_submission_student_insert()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.role()) = 'service_role' or private.is_admin() then
+    return new;
+  end if;
+  if new.score is not null or new.feedback <> '' or new.graded_at is not null then
+    raise exception 'Students cannot grade submissions';
+  end if;
+  new.submitted_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_school_submission_student_insert on public.school_submissions;
+create trigger protect_school_submission_student_insert
+  before insert on public.school_submissions
+  for each row execute function private.protect_school_submission_student_insert();
+
+drop trigger if exists protect_school_submission_student_update on public.school_submissions;
+create trigger protect_school_submission_student_update
+  before update on public.school_submissions
+  for each row execute function private.protect_school_submission_student_update();
+
 drop policy if exists "school_submissions: student reads own, admin reads all" on public.school_submissions;
 create policy "school_submissions: student reads own, admin reads all"
   on public.school_submissions for select to authenticated
@@ -1347,13 +1423,41 @@ drop policy if exists "school_submissions: student submits own work" on public.s
 create policy "school_submissions: student submits own work"
   on public.school_submissions for insert to authenticated
   with check (
-    exists (
+    score is null
+    and feedback = ''
+    and graded_at is null
+    and exists (
       select 1 from public.school_students s
       where s.id = student_id and s.user_id = (select auth.uid())
     )
     and exists (
-      select 1 from public.school_assignments a
-      where a.id = assignment_id and a.published
+      select 1
+      from public.school_students s
+      join public.school_assignments a on a.id = assignment_id
+      where s.id = student_id
+        and s.user_id = (select auth.uid())
+        and s.status = 'active'
+        and a.published
+        and (a.programme_id is null or a.programme_id = s.programme_id)
+    )
+  );
+
+drop policy if exists "school_submissions: student updates own ungraded" on public.school_submissions;
+create policy "school_submissions: student updates own ungraded"
+  on public.school_submissions for update to authenticated
+  using (
+    score is null and exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
+    )
+  )
+  with check (
+    score is null
+    and feedback = ''
+    and graded_at is null
+    and exists (
+      select 1 from public.school_students s
+      where s.id = student_id and s.user_id = (select auth.uid())
     )
   );
 

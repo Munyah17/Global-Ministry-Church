@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/components/post-card";
-import { TuitionPay } from "@/components/tuition-pay";
-import { submitAssignmentWork, withdrawSubmission } from "@/app/portal/(authed)/school/actions";
+import { TuitionCancellationCleanup, TuitionPay } from "@/components/tuition-pay";
+import { cancelPendingTuitionPayment, submitAssignmentWork, withdrawSubmission } from "@/app/portal/(authed)/school/actions";
 import { createServerSupabase } from "@/lib/supabase";
 import { site } from "@/lib/site";
 
@@ -39,9 +39,12 @@ const APP_STATUS: Record<string, { label: string; cls: string }> = {
 export default async function PortalSchoolPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; reference?: string; checkout?: string }>;
 }) {
-  const { status } = await searchParams;
+  const { status, reference } = await searchParams;
+  const paymentStatus = status?.toLowerCase();
+  const paymentSucceeded = paymentStatus === "success" || paymentStatus === "paid" || paymentStatus === "completed";
+  const paymentCancelled = paymentStatus === "cancelled" || paymentStatus === "canceled" || paymentStatus === "failed";
   const supabase = await createServerSupabase();
   const {
     data: { user },
@@ -175,15 +178,18 @@ export default async function PortalSchoolPage({
       <h1 className="font-display text-3xl font-bold text-navy-950">{site.school.name}</h1>
       <p className="mt-1 text-sm text-navy-700/75">Your learning profile, fees, results and notes.</p>
 
-      {status === "success" && (
+      {paymentSucceeded && (
         <p className="mt-5 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
           Payment submitted — the school office will confirm it against your fees shortly.
         </p>
       )}
-      {status === "cancelled" && (
+      {paymentCancelled && (
         <p className="mt-5 rounded-xl bg-gold-100 px-4 py-3 text-sm font-medium text-navy-800">
           Checkout was cancelled — nothing was charged.
         </p>
+      )}
+      {student && paymentCancelled && reference && (
+        <TuitionCancellationCleanup studentId={student.id} reference={reference} />
       )}
 
       {!student && (
@@ -473,11 +479,21 @@ export default async function PortalSchoolPage({
                             {formatDate(f.paid_on)}{f.reference && ` · ${f.reference}`}{f.note && ` · ${f.note}`}
                           </span>
                         </div>
-                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                          f.status === "received" ? "bg-green-100 text-green-700" : f.status === "pending" ? "bg-gold-100 text-gold-700" : "bg-navy-100 text-navy-600"
-                        }`}>
-                          {f.status}
-                        </span>
+                        <div className="flex shrink-0 items-center gap-3">
+                          {f.status === "pending" && (
+                            <form action={cancelPendingTuitionPayment}>
+                              <input type="hidden" name="id" value={f.id} />
+                              <button type="submit" className="text-xs font-semibold text-red-600 hover:underline">
+                                Cancel
+                              </button>
+                            </form>
+                          )}
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            f.status === "received" ? "bg-green-100 text-green-700" : f.status === "pending" ? "bg-gold-100 text-gold-700" : "bg-navy-100 text-navy-600"
+                          }`}>
+                            {f.status}
+                          </span>
+                        </div>
                       </li>
                     ))}
                   </ul>

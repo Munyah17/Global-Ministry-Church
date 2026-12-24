@@ -242,7 +242,7 @@ async function Manager({
               <input name="awarded_on" type="date" className={inputCls} />
               <input name="note" placeholder="Note (e.g. with distinction)" className={inputCls} />
               <input name="certificate_no" placeholder="Certificate no. (e.g. GSOM-CERT-2026-001)" className={inputCls} />
-              <input name="verify_code" placeholder="Verify code (public lookup code)" className={inputCls} />
+              <input name="verify_code" placeholder="Verify code (blank auto-generates)" className={inputCls} />
               <input name="file_url" type="url" placeholder="Certificate file URL (PDF/image)" className={inputCls} />
               <button type="submit" className="btn-primary w-full !py-2 text-xs">Add award</button>
             </form>
