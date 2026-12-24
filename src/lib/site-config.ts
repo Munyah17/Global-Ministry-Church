@@ -298,12 +298,12 @@ export function defaultSiteConfig(): SiteConfig {
         "A global family of Spirit-filled believers, established in the Word and impacting every sphere of society with the love of Jesus — raising Kingdom Ambassadors in every nation.",
       founderTitle: "Founder & Visionary",
       founderBody:
-        "Apostle Karen Chingwanangwana leads the ministry with the support of a global leadership and logistics team, carrying out Kingdom assignments under the guidance of the Holy Spirit.",
+        "Apostle Karene Chingwanangwana leads the ministry with the support of a global leadership and logistics team, carrying out Kingdom assignments under the guidance of the Holy Spirit.",
       joinTitle: "Join us online",
-      founderName: "Apostle Karen Chingwanangwana",
+      founderName: "Apostle Karene Chingwanangwana",
       founderRole: "Founder & Visionary",
       founderContact: "+1 (469) 358-5466",
-      founderPhoto: "/leaders/apostle-karen-chingwanangwana.jpg",
+      founderPhoto: "/leaders/apostle-karene-chingwanangwana.jpg",
       welcomeEyebrow: "A welcome from my heart",
       welcomeTitle: "Shalom — welcome to the family.",
       welcomeParagraphs: [

@@ -35,7 +35,7 @@ if (!TEMP_PASSWORD) {
 
 // Fallback roster — matches site.ts leadership + department heads/deputies.
 const SITE_PEOPLE = [
-  "Apostle Karen Chingwanangwana",
+  "Apostle Karene Chingwanangwana",
   "Elder Phionah",
   "WOG Laura Rwodzi",
   "Teacher Jabulani",
@@ -56,10 +56,10 @@ const SITE_PEOPLE = [
 const TITLE =
   /^(apostle|prophetess|prophet|pastor|elder|teacher|evangelist|wog|mog|bishop|rev|dr|deaconess|deacon|minister|mr|mrs|ms)\.?\s+/i;
 
-// Apostle Karen is the founder — a protected super_admin. Additional
+// Apostle Karene is the founder — a protected super_admin. Additional
 // protected seats (such as the ministry administrator) require deliberate SQL.
 // Everyone else on the leadership/team roster is an admin.
-const SUPER_ADMIN = "Apostle Karen Chingwanangwana";
+const SUPER_ADMIN = "Apostle Karene Chingwanangwana";
 const roleFor = (name) => (name === SUPER_ADMIN ? "super_admin" : "admin");
 
 const firstName = (name) =>

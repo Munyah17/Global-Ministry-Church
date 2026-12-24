@@ -75,7 +75,7 @@ export default function DepartmentsPage() {
       <PageHeader
         eyebrow="Leadership & departments"
         title="The people who serve the vision."
-        intro="Under the visionary, Apostle Karen Chingwanangwana, our leadership and department teams carry out the ministry's Kingdom assignments — every department a place to serve and grow."
+        intro="Under the visionary, Apostle Karene Chingwanangwana, our leadership and department teams carry out the ministry's Kingdom assignments — every department a place to serve and grow."
       />
 
       {/* Ministry leadership */}

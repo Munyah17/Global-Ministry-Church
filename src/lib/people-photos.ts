@@ -4,8 +4,8 @@ import { cache } from "react";
 
 // Resolves portraits dropped into public/leaders/. Files are matched by
 // slugified name — e.g. "Apostle Ococo" → apostle-ococo.(jpg|png|…). A file
-// may carry extra name parts (apostle-karen-chingwanangwana.jpg matches
-// "Apostle Karen" too). SERVER-SIDE only — imported by server components.
+// may carry extra name parts (apostle-karene-chingwanangwana.jpg matches
+// "Apostle Karene" too). SERVER-SIDE only — imported by server components.
 
 const DIR = path.join(process.cwd(), "public", "leaders");
 

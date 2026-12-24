@@ -89,8 +89,8 @@ export const site = {
   leadership: [
     {
       role: "Founder & Visionary",
-      name: "Apostle Karen Chingwanangwana",
-      photo: "/leaders/apostle-karen-chingwanangwana.jpg",
+      name: "Apostle Karene Chingwanangwana",
+      photo: "/leaders/apostle-karene-chingwanangwana.jpg",
       contact: "+1 (469) 358-5466",
     },
     {
@@ -129,7 +129,7 @@ export const site = {
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
   peoplePhotos: {
-    "Apostle Karen Chingwanangwana": "/leaders/apostle-karen-chingwanangwana.jpg",
+    "Apostle Karene Chingwanangwana": "/leaders/apostle-karene-chingwanangwana.jpg",
     "Elder Phionah": "/leaders/elder-phionah.jpg",
     "Elder Perseverance Hadebe": "/leaders/elder-perseverance-hadebe.jpg",
     "Bishop Lewin & Overseer Tecla Takavarasha": "/leaders/bishop-lewin-overseer-tecla-takavarasha.jpg",

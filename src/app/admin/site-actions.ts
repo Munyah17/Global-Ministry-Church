@@ -372,7 +372,7 @@ export async function saveAboutSettings(formData: FormData) {
     founderRole: clean(formData, "founderRole", 140, "Founder role"),
     founderContact: clean(formData, "founderContact", 140, "Founder contact"),
     founderPhoto: requireHref(
-      clean(formData, "founderPhoto", 500, "Founder photo") || "/leaders/apostle-karen-chingwanangwana.jpg",
+      clean(formData, "founderPhoto", 500, "Founder photo") || "/leaders/apostle-karene-chingwanangwana.jpg",
       "Founder photo"
     ),
     welcomeEyebrow: clean(formData, "welcomeEyebrow", 160, "Founder welcome eyebrow"),
