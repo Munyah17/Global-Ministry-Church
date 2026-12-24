@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { logAdminAction } from "@/lib/admin-service";
-import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
+import { adminHasPermission, requireAdminPermission } from "@/lib/admin-access";
+import type { Permission } from "@/lib/rbac";
 import { GIVING_SETTING_KEYS } from "@/lib/giving-settings";
 import {
   HERO_SETTINGS_KEY,
@@ -11,14 +12,18 @@ import {
   type HeroSlide,
 } from "@/lib/hero-slides";
 import { sendMail, smtpConfigured } from "@/lib/mail";
+import {
+  DEFAULT_DEPARTMENTS,
+  DEPARTMENTS_SETTINGS_KEY,
+  MAX_DEPARTMENTS,
+  parseDepartments,
+  type Department,
+} from "@/lib/departments";
 import { isManagedSiteSetting } from "@/lib/protected-settings";
-import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
+import { createServiceSupabase } from "@/lib/supabase";
 
-async function serviceOrFail(min: AdminRole = "admin") {
-  const role = await adminRole();
-  if (!roleAtLeast(role, min)) throw new Error("Unauthorised");
-  if (!serviceConfigured()) throw new Error("Supabase service key not configured");
-  return createServiceSupabase();
+async function serviceOrFail(permission: Permission) {
+  return (await requireAdminPermission(permission)).sb;
 }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -45,7 +50,7 @@ async function must(
 
 // ---------- events (staff) ----------
 export async function upsertEvent(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("events.edit");
   const title = str(formData, "title");
   const event_date = str(formData, "event_date");
   if (!title || !event_date) return;
@@ -71,7 +76,7 @@ export async function upsertEvent(formData: FormData) {
 }
 
 export async function deleteEvent(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("events.delete");
   const id = idOf(formData);
   if (id) await must(sb.from("events").delete().eq("id", id), "delete events");
   revalidatePath("/admin/events");
@@ -81,7 +86,7 @@ export async function deleteEvent(formData: FormData) {
 
 // ---------- programmes (staff) ----------
 export async function upsertProgramme(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("programmes.manage");
   const title = str(formData, "title");
   if (!title) return;
   const row = {
@@ -102,7 +107,7 @@ export async function upsertProgramme(formData: FormData) {
 }
 
 export async function deleteProgramme(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("programmes.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("programmes").delete().eq("id", id), "delete programmes");
   revalidatePath("/admin/programmes");
@@ -111,7 +116,7 @@ export async function deleteProgramme(formData: FormData) {
 
 // ---------- media (staff) ----------
 export async function upsertMedia(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("media.edit");
   const title = str(formData, "title");
   const url = str(formData, "url");
   if (!title || !url) return;
@@ -132,7 +137,7 @@ export async function upsertMedia(formData: FormData) {
 }
 
 export async function deleteMedia(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("media.delete");
   const id = idOf(formData);
   if (id) await must(sb.from("media").delete().eq("id", id), "delete media");
   revalidatePath("/admin/media");
@@ -140,7 +145,7 @@ export async function deleteMedia(formData: FormData) {
 
 // ---------- donations (admin) ----------
 export async function recordDonation(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("donations.manage");
   const amount = Number(formData.get("amount"));
   if (!Number.isFinite(amount) || amount <= 0) return;
   const status = str(formData, "status");
@@ -164,7 +169,7 @@ export async function recordDonation(formData: FormData) {
 }
 
 export async function deleteDonation(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("donations.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("donations").delete().eq("id", id), "delete donations");
   revalidatePath("/admin/donations");
@@ -172,7 +177,7 @@ export async function deleteDonation(formData: FormData) {
 
 // ---------- payment methods (admin) ----------
 export async function upsertPaymentMethod(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("payments.manage");
   const label = str(formData, "label");
   if (!label) return;
   const kind = ["bank", "card", "mobile", "other"].includes(str(formData, "kind"))
@@ -195,7 +200,7 @@ export async function upsertPaymentMethod(formData: FormData) {
 }
 
 export async function deletePaymentMethod(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("payments.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("payment_methods").delete().eq("id", id), "delete payment_methods");
   revalidatePath("/admin/payments");
@@ -204,7 +209,7 @@ export async function deletePaymentMethod(formData: FormData) {
 
 // ---------- site settings (admin) ----------
 export async function upsertSetting(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("site.pages.manage");
   const key = str(formData, "key");
   if (!key) return;
   if (isManagedSiteSetting(key)) {
@@ -227,7 +232,7 @@ export async function upsertSetting(formData: FormData) {
 }
 
 export async function deleteSetting(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("site.pages.manage");
   const key = str(formData, "key");
   if (isManagedSiteSetting(key)) {
     throw new Error("This setting has a dedicated validated editor and cannot be deleted here");
@@ -240,7 +245,7 @@ export async function deleteSetting(formData: FormData) {
 // Giving settings shown on /donate — stored as site_settings keys; blank
 // fields fall back to the built-in defaults in src/lib/site.ts.
 export async function upsertGivingSettings(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("payments.manage");
   const now = new Date().toISOString();
   await must(
     sb.from("site_settings").upsert(
@@ -259,7 +264,7 @@ export async function upsertGivingSettings(formData: FormData) {
 }
 
 export async function updateEnquiry(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("enquiries.resolve");
   const id = str(formData, "id");
   if (!id) return;
   const requested = str(formData, "status");
@@ -300,8 +305,7 @@ export async function updateEnquiry(formData: FormData) {
 
 // ---------- in-app mail (admin) ----------
 export async function sendMailAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
-  const role = await adminRole();
-  if (!roleAtLeast(role, "admin")) return { ok: false, error: "You don't have permission to send mail." };
+  if (!(await adminHasPermission("mail.send"))) return { ok: false, error: "You don't have permission to send mail." };
   if (!smtpConfigured()) return { ok: false, error: "SMTP is not configured yet." };
   const to = str(formData, "to");
   const subject = str(formData, "subject");
@@ -331,7 +335,7 @@ export async function sendMailAction(formData: FormData): Promise<{ ok: boolean;
 
 // ---------- leaders (super admin only — public-facing team roster) ----------
 export async function upsertLeader(formData: FormData) {
-  const sb = await serviceOrFail("super_admin");
+  const sb = await serviceOrFail("leaders.manage");
   const name = str(formData, "name");
   if (!name) return;
   const row = {
@@ -354,16 +358,82 @@ export async function upsertLeader(formData: FormData) {
 }
 
 export async function deleteLeader(formData: FormData) {
-  const sb = await serviceOrFail("super_admin");
+  const sb = await serviceOrFail("leaders.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("leaders").delete().eq("id", id), "delete leaders");
   revalidatePath("/admin/leaders");
   revalidatePath("/about");
 }
 
+// ---------- departments (super admin only — public-facing staff positions) ----------
+// Stored as JSON in site_settings; seeded from src/lib/site.ts defaults until
+// the first save.
+async function readDepartmentRows(sb: ReturnType<typeof createServiceSupabase>) {
+  const { data } = await sb
+    .from("site_settings")
+    .select("value")
+    .eq("key", DEPARTMENTS_SETTINGS_KEY)
+    .maybeSingle();
+  const rows = parseDepartments(data?.value as string | undefined);
+  return rows.length ? rows : DEFAULT_DEPARTMENTS;
+}
+
+
+async function writeDepartmentRows(
+  sb: ReturnType<typeof createServiceSupabase>,
+  rows: Department[]
+) {
+  await must(
+    sb.from("site_settings").upsert(
+      {
+        key: DEPARTMENTS_SETTINGS_KEY,
+        value: JSON.stringify(rows),
+        description: "Ministry departments — head & deputy assignments",
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    ),
+    "save departments"
+  );
+  revalidatePath("/admin/departments");
+  revalidatePath("/departments");
+  revalidatePath("/about");
+  revalidatePath("/healing");
+}
+
+export async function upsertDepartment(formData: FormData) {
+  const sb = await serviceOrFail("leaders.manage");
+  const name = str(formData, "name");
+  if (!name) return;
+  const rows = await readDepartmentRows(sb);
+  const id = str(formData, "id") || `d${Date.now().toString(36)}`;
+  const row: Department = {
+    id,
+    name,
+    head: str(formData, "head"),
+    deputy: str(formData, "deputy"),
+    sort: Number(formData.get("sort_order")) || 0,
+    published: formData.get("published") === "on",
+  };
+  const idx = rows.findIndex((d) => d.id === id);
+  if (idx >= 0) rows[idx] = row;
+  else if (rows.length < MAX_DEPARTMENTS) rows.push(row);
+  else return;
+  rows.sort((a, b) => a.sort - b.sort);
+  await writeDepartmentRows(sb, rows);
+}
+
+export async function deleteDepartment(formData: FormData) {
+  const sb = await serviceOrFail("leaders.manage");
+  const id = str(formData, "id");
+  if (!id) return;
+  const rows = (await readDepartmentRows(sb)).filter((d) => d.id !== id);
+  await writeDepartmentRows(sb, rows);
+}
+
 // ---------- devotions (staff) ----------
 export async function upsertDevotion(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("devotions.manage");
   const title = str(formData, "title");
   const devotion_date = str(formData, "devotion_date");
   if (!title || !devotion_date) return;
@@ -385,7 +455,7 @@ export async function upsertDevotion(formData: FormData) {
 }
 
 export async function deleteDevotion(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("devotions.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("devotions").delete().eq("id", id), "delete devotions");
   revalidatePath("/admin/devotions");
@@ -394,7 +464,7 @@ export async function deleteDevotion(formData: FormData) {
 
 // ---------- power hours (staff) ----------
 export async function upsertPowerHour(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("power_hours.manage");
   const title = str(formData, "title");
   const session_date = str(formData, "session_date");
   if (!title || !session_date) return;
@@ -418,7 +488,7 @@ export async function upsertPowerHour(formData: FormData) {
 }
 
 export async function deletePowerHour(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("power_hours.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("power_hours").delete().eq("id", id), "delete power_hours");
   revalidatePath("/admin/power-hours");
@@ -427,7 +497,7 @@ export async function deletePowerHour(formData: FormData) {
 
 // ---------- prayer points (admin) ----------
 export async function upsertPrayerPoint(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("prayer_points.manage");
   const title = str(formData, "title");
   if (!title) return;
   const row = {
@@ -446,7 +516,7 @@ export async function upsertPrayerPoint(formData: FormData) {
 }
 
 export async function deletePrayerPoint(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("prayer_points.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("prayer_points").delete().eq("id", id), "delete prayer_points");
   revalidatePath("/admin/healing");
@@ -455,7 +525,7 @@ export async function deletePrayerPoint(formData: FormData) {
 
 // ---------- prayer requests (admin) ----------
 export async function updatePrayerRequest(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("healing.manage");
   const id = idOf(formData);
   if (!id) return;
   const status = str(formData, "status");
@@ -470,7 +540,7 @@ export async function updatePrayerRequest(formData: FormData) {
 }
 
 export async function deletePrayerRequest(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("healing.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("prayer_requests").delete().eq("id", id), "delete prayer_requests");
   revalidatePath("/admin/healing");
@@ -478,7 +548,7 @@ export async function deletePrayerRequest(formData: FormData) {
 
 // ---------- homepage hero slider (staff) — JSON in site_settings ----------
 export async function upsertHeroSlide(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("hero.manage");
   const title = str(formData, "title");
   if (!title) return;
   const { data } = await sb
@@ -524,7 +594,7 @@ export async function upsertHeroSlide(formData: FormData) {
 }
 
 export async function deleteHeroSlide(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("hero.manage");
   const id = str(formData, "id");
   if (!id) return;
   const { data } = await sb

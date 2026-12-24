@@ -45,7 +45,7 @@ type Card = {
 export default async function AdminDashboard() {
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard>
+    <AdminGuard permission="system.dashboard.view">
       <AdminNav role={role} />
       <div className="container-site py-8 sm:py-10">
         {serviceConfigured() ? <Stats role={role} /> : <LocalStats role={role} />}
@@ -434,7 +434,7 @@ async function Stats({ role }: { role: AdminRole }) {
     { href: "/admin/school", label: "School", desc: "GSOM — applications & students", min: "editor" as AdminRole, icon: CapIcon },
     { href: "/admin/healing", label: "Healing", desc: "Prayer requests & points", min: "admin" as AdminRole, icon: HeartIcon },
     { href: "/admin/members", label: "Members", desc: "Accounts & roles", min: "admin" as AdminRole, icon: UsersIcon, stat: members },
-    { href: "/admin/staff", label: "Staff", desc: "Staff logins & access", min: "super_admin" as AdminRole, icon: ShieldIcon },
+    { href: "/admin/users", label: "Users", desc: "Accounts, roles & access control", min: "super_admin" as AdminRole, icon: ShieldIcon },
     { href: "/admin/audit", label: "Audit", desc: "Sensitive administration history", min: "super_admin" as AdminRole, icon: DocIcon },
     { href: "/admin/giving", label: "Giving", desc: "Member giving records", min: "admin" as AdminRole, icon: BankIcon },
     { href: "/admin/donations", label: "Donations", desc: "Gifts & checkouts", min: "admin" as AdminRole, icon: CardIcon, stat: `$${receivedTotal.toFixed(0)}` },

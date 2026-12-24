@@ -147,7 +147,7 @@ export default async function AdminSitePage({
   const config = await getSiteConfig();
 
   return (
-    <AdminGuard min="admin">
+    <AdminGuard permission="site.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <div className="max-w-3xl">

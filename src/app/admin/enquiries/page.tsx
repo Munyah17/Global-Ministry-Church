@@ -29,7 +29,7 @@ export default async function EnquiriesPage({
   const staff = (staffRows ?? []) as { id: string; full_name: string; email: string; role: string }[];
 
   return (
-    <AdminGuard min="admin">
+    <AdminGuard permission="enquiries.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Enquiries</h1>

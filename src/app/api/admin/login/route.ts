@@ -121,11 +121,27 @@ async function accountLogin(identifier: string, password: string, key: string) {
     return NextResponse.json({ error: "Incorrect email or password." }, { status: 401 });
   }
 
-  const { data: profile } = await sb
+  let profile: { role?: string | null; is_admin?: boolean | null; account_status?: string | null; access_expires_at?: string | null } | null;
+  ({ data: profile } = await sb
     .from("profiles")
-    .select("role, is_admin")
+    .select("role, is_admin, account_status, access_expires_at")
     .eq("id", data.user.id)
-    .single();
+    .single());
+  if (!profile) {
+    const fallback = await sb
+      .from("profiles")
+      .select("role, is_admin")
+      .eq("id", data.user.id)
+      .single();
+    profile = fallback.data;
+  }
+
+  if ((profile?.account_status ?? "active") !== "active") {
+    return NextResponse.json({ error: "This account is not active. Contact a super admin." }, { status: 403 });
+  }
+  if (profile?.access_expires_at && new Date(profile.access_expires_at).getTime() <= Date.now()) {
+    return NextResponse.json({ error: "This account's access has expired. Contact a super admin." }, { status: 403 });
+  }
 
   const role = adminRoleFromProfile(profile);
 

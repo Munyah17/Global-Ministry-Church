@@ -20,7 +20,7 @@ export default async function AdminHeroPage({
   const { edit, f } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard>
+    <AdminGuard permission="hero.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Hero slider</h1>

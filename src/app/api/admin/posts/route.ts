@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { logAdminAction } from "@/lib/admin-service";
-import { isAdmin } from "@/lib/auth";
+import { adminHasPermission } from "@/lib/admin-access";
 import { getPosts, savePost, slugify, storageWritable } from "@/lib/posts";
 
 export async function GET() {
-  if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+  if (!(await adminHasPermission("posts.view"))) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   const posts = getPosts(true).map((p) => ({
     slug: p.slug,
     title: p.title,
@@ -17,7 +17,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!(await isAdmin())) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
+  if (!(await adminHasPermission("posts.create"))) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
   if (!storageWritable()) {
     return NextResponse.json(
       {
@@ -31,6 +31,10 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   if (!body?.title || !body?.content) {
     return NextResponse.json({ error: "Title and content are required." }, { status: 400 });
+  }
+
+  if (body.published !== false && !(await adminHasPermission("posts.publish"))) {
+    return NextResponse.json({ error: "You do not have permission to publish posts." }, { status: 403 });
   }
 
   const post = savePost({

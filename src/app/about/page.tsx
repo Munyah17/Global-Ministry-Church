@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CheckIcon, ClockIcon, MailIcon, PhoneIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { getLeaders } from "@/lib/content";
+import { getDepartments } from "@/lib/departments";
 import { peoplePhotoSrc } from "@/lib/people-photos";
 import { site } from "@/lib/site";
 import { getSiteConfig } from "@/lib/site-config";
@@ -16,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const [dbLeaders, config] = await Promise.all([getLeaders(), getSiteConfig()]);
+  const [dbLeaders, config, departments] = await Promise.all([getLeaders(), getSiteConfig(), getDepartments()]);
   const copy = config.about;
   const leadership =
     dbLeaders.length > 0
@@ -289,7 +290,7 @@ export default async function AboutPage() {
             Departments
           </h3>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {site.departments.map((d) => (
+            {departments.map((d) => (
               <div key={d.name} className="card p-5">
                 <h4 className="font-semibold text-navy-950">{d.name}</h4>
                 <dl className="mt-3 space-y-2.5 text-sm">

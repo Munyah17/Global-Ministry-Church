@@ -16,7 +16,7 @@ export default async function AdminGivingPage({
   const { f, method } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard min="admin">
+    <AdminGuard permission="giving.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Giving records</h1>

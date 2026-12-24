@@ -4,15 +4,13 @@ import { BibleIcon, CheckIcon, MinistryIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
 import { PrayerRequestForm } from "@/components/prayer-request-form";
 import { getPrayerPoints } from "@/lib/content";
-import { site } from "@/lib/site";
+import { getDepartments } from "@/lib/departments";
 
 export const metadata: Metadata = {
   title: "Healing & Prayer",
   description:
     "Healing & Deliverance at Talitha Cumi — send a prayer request and join the intercession prayer points.",
 };
-
-const healing = site.departments.find((d) => d.name === "Healing & Deliverance");
 
 const FALLBACK_POINTS = [
   "Healing and deliverance for the sick and afflicted in our families.",
@@ -22,7 +20,8 @@ const FALLBACK_POINTS = [
 ];
 
 export default async function HealingPage() {
-  const points = await getPrayerPoints();
+  const [points, departments] = await Promise.all([getPrayerPoints(), getDepartments()]);
+  const healing = departments.find((d) => d.name === "Healing & Deliverance");
 
   return (
     <>

@@ -18,7 +18,7 @@ export default async function AdminPostsPage({
   );
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard>
+    <AdminGuard permission="posts.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <div className="flex flex-wrap items-end justify-between gap-4">

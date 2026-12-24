@@ -1,4 +1,4 @@
-import { setMemberRole } from "@/app/admin/actions";
+import Link from "next/link";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { FilterPills } from "@/components/admin/filter-pills";
@@ -14,7 +14,7 @@ export default async function MembersPage({
   const { role: roleFilter } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard min="admin">
+    <AdminGuard permission="members.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Members</h1>
@@ -111,21 +111,9 @@ async function MembersTable({ roleFilter, canEditRoles }: { roleFilter: string; 
                   {locked ? (
                     <span className="text-xs font-semibold text-navy-500">Protected</span>
                   ) : canEditRoles ? (
-                    <form action={setMemberRole} className="flex items-center justify-end gap-2">
-                      <input type="hidden" name="id" value={m.id} />
-                      <select
-                        name="role"
-                        defaultValue={role}
-                        className="rounded-lg border border-navy-200 bg-white px-2 py-1 text-xs outline-none focus:border-gold-500"
-                      >
-                        <option value="member">member</option>
-                        <option value="editor">editor</option>
-                        <option value="admin">admin</option>
-                      </select>
-                      <button type="submit" className="text-xs font-semibold text-navy-600 hover:text-gold-700">
-                        Set
-                      </button>
-                    </form>
+                    <Link href={`/admin/users?edit=${m.id}`} className="text-xs font-semibold text-navy-600 hover:text-gold-700">
+                      Manage access
+                    </Link>
                   ) : (
                     <span className="text-xs text-navy-500" title="Only the super admin can change roles">
                       Super admin only

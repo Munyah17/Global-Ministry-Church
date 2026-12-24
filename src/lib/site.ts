@@ -138,6 +138,8 @@ export const site = {
     "Apostle Ococo": "/leaders/apostle-ococo.png",
     "Evangelist Esther Shonhiwa": "/leaders/evangelist-esther-shonhiwa.jpg",
     "Evangelist Winnie": "/leaders/evangelist-winnie.jpg",
+    "Pastor Xoli": "/leaders/pastor-xoli.jpg",
+    "Pastor Thoko": "/leaders/pastor-thoko.jpg",
     "Pastor Margaret": "/leaders/pastor-margaret.png",
     "Prophetess Trinidad": "/leaders/prophetess-trinidad-mutandadzi.jpg",
     "Teacher Rose": "/leaders/teacher-rose.jpg",
@@ -148,7 +150,7 @@ export const site = {
     {
       name: "Education / GSOM",
       head: "Evangelist Esther Shonhiwa",
-      deputy: "Apostle Ococo & Prophetess Vivienne",
+      deputy: "Teacher Faith & Prophetess Vivienne",
     },
     { name: "Hospitality", head: "Pastor Margaret" },
     { name: "Compassion", head: "Prophetess Trinidad" },

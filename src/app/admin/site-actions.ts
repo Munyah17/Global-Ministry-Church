@@ -3,18 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logAdminAction } from "@/lib/admin-service";
-import { adminRole, roleAtLeast } from "@/lib/auth";
+import { requireAdminPermission } from "@/lib/admin-access";
+import type { Permission } from "@/lib/rbac";
 import {
   normalizeHexColor,
   SITE_CONFIG_KEYS,
 } from "@/lib/site-config";
-import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
-
-async function serviceOrFail() {
-  const role = await adminRole();
-  if (!roleAtLeast(role, "admin")) throw new Error("Unauthorised");
-  if (!serviceConfigured()) throw new Error("Supabase service key not configured");
-  return createServiceSupabase();
+async function serviceOrFail(permission: Permission) {
+  return (await requireAdminPermission(permission)).sb;
 }
 
 type ServiceClient = Awaited<ReturnType<typeof serviceOrFail>>;
@@ -169,7 +165,7 @@ function buildOrFail<T>(build: () => T) {
 }
 
 export async function saveIdentitySettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.identity.manage");
   const payload = buildOrFail(() => ({
     name: clean(formData, "name", 160, "Ministry name"),
     shortName: clean(formData, "shortName", 100, "Short name"),
@@ -189,7 +185,7 @@ export async function saveIdentitySettings(formData: FormData) {
 }
 
 export async function saveAppearanceSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.appearance.manage");
   const payload = buildOrFail(() => ({
     navy: readColor(formData, "navy", "Navy colour"),
     gold: readColor(formData, "gold", "Gold colour"),
@@ -199,7 +195,7 @@ export async function saveAppearanceSettings(formData: FormData) {
 }
 
 export async function saveNavigationSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.navigation.manage");
   const payload = buildOrFail(() => {
     const parseNav = (field: string, label: string) =>
       structuredLines(formData, field, 2, label, "About Us | /about", { min: 1, max: 12 }).map(
@@ -218,7 +214,7 @@ export async function saveNavigationSettings(formData: FormData) {
 }
 
 export async function saveSocialSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.identity.manage");
   const payload = buildOrFail(() => {
     const allowed = new Set(["facebook", "whatsapp", "instagram", "twitter", "tiktok", "linkedin"]);
     const links = structuredLines(
@@ -241,7 +237,7 @@ export async function saveSocialSettings(formData: FormData) {
 }
 
 export async function saveFooterSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.identity.manage");
   const payload = buildOrFail(() => ({
     motto: clean(formData, "motto", 240, "Footer motto"),
     creditLabel: clean(formData, "creditLabel", 180, "Credit label"),
@@ -255,7 +251,7 @@ export async function saveFooterSettings(formData: FormData) {
 }
 
 export async function saveServiceTimeSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.identity.manage");
   const payload = buildOrFail(() => ({
     items: structuredLines(
       formData,
@@ -270,7 +266,7 @@ export async function saveServiceTimeSettings(formData: FormData) {
 }
 
 export async function saveHomeSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.pages.manage");
   const payload = buildOrFail(() => ({
     serviceEyebrow: clean(formData, "serviceEyebrow", 120, "Service strip eyebrow"),
     serviceVerse: clean(formData, "serviceVerse", 500, "Service strip verse"),
@@ -329,7 +325,7 @@ export async function saveHomeSettings(formData: FormData) {
 }
 
 export async function saveContactSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.identity.manage");
   const payload = buildOrFail(() => ({
     eyebrow: clean(formData, "eyebrow", 120, "Contact eyebrow"),
     title: clean(formData, "title", 180, "Contact title"),
@@ -353,7 +349,7 @@ export async function saveContactSettings(formData: FormData) {
 }
 
 export async function saveAboutSettings(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.pages.manage");
   const payload = buildOrFail(() => ({
     eyebrow: clean(formData, "eyebrow", 120, "About eyebrow"),
     title: clean(formData, "title", 180, "About title"),
@@ -423,7 +419,7 @@ export async function saveAboutSettings(formData: FormData) {
 }
 
 export async function resetSiteSection(formData: FormData) {
-  const sb = await serviceOrFail();
+  const sb = await serviceOrFail("site.pages.manage");
   const section = String(formData.get("section") ?? "");
   const key = SITE_CONFIG_KEYS[section as keyof typeof SITE_CONFIG_KEYS];
   if (!key) fail("Unknown settings section.");

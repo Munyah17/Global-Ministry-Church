@@ -3,14 +3,12 @@
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { logAdminAction } from "@/lib/admin-service";
-import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
-import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
+import { requireAdminPermission } from "@/lib/admin-access";
+import type { Permission } from "@/lib/rbac";
+import { createServiceSupabase } from "@/lib/supabase";
 
-async function serviceOrFail(min: AdminRole = "admin") {
-  const role = await adminRole();
-  if (!roleAtLeast(role, min)) throw new Error("Unauthorised");
-  if (!serviceConfigured()) throw new Error("Supabase service key not configured");
-  return createServiceSupabase();
+async function serviceOrFail(permission: Permission) {
+  return (await requireAdminPermission(permission)).sb;
 }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
@@ -91,7 +89,7 @@ function revalidate(...extra: string[]) {
 
 // ---------- programmes (editor) ----------
 export async function upsertSchoolProgramme(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.curriculum.manage");
   const title = str(formData, "title");
   if (!title) return;
   const row = {
@@ -111,7 +109,7 @@ export async function upsertSchoolProgramme(formData: FormData) {
 }
 
 export async function deleteSchoolProgramme(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.curriculum.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_programmes").delete().eq("id", id), "delete programme");
   revalidate("/admin/school/programmes");
@@ -119,7 +117,7 @@ export async function deleteSchoolProgramme(formData: FormData) {
 
 // ---------- modules (editor) ----------
 export async function upsertSchoolModule(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.curriculum.manage");
   const title = str(formData, "title");
   const programme_id = num(formData, "programme_id");
   if (!title || !programme_id) return;
@@ -136,7 +134,7 @@ export async function upsertSchoolModule(formData: FormData) {
 }
 
 export async function deleteSchoolModule(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.curriculum.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_modules").delete().eq("id", id), "delete module");
   revalidate("/admin/school/programmes");
@@ -144,7 +142,7 @@ export async function deleteSchoolModule(formData: FormData) {
 
 // ---------- intakes (editor) ----------
 export async function upsertSchoolIntake(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.intakes.manage");
   const label = str(formData, "label");
   if (!label) return;
   const status = str(formData, "status");
@@ -164,7 +162,7 @@ export async function upsertSchoolIntake(formData: FormData) {
 }
 
 export async function deleteSchoolIntake(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.intakes.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_intakes").delete().eq("id", id), "delete intake");
   revalidate("/admin/school/intakes", "/school/apply");
@@ -172,7 +170,7 @@ export async function deleteSchoolIntake(formData: FormData) {
 
 // ---------- updates: graduations / announcements / venue (editor) ----------
 export async function upsertSchoolUpdate(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.intakes.manage");
   const title = str(formData, "title");
   if (!title) return;
   const kind = str(formData, "kind");
@@ -192,7 +190,7 @@ export async function upsertSchoolUpdate(formData: FormData) {
 }
 
 export async function deleteSchoolUpdate(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.intakes.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_updates").delete().eq("id", id), "delete school update");
   revalidate("/admin/school/intakes");
@@ -200,7 +198,7 @@ export async function deleteSchoolUpdate(formData: FormData) {
 
 // ---------- applications (admin) ----------
 export async function decideApplication(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.applications.decide");
   const id = idOf(formData);
   if (!id) return;
   const status = str(formData, "status");
@@ -222,7 +220,7 @@ export async function decideApplication(formData: FormData) {
 }
 
 export async function deleteApplication(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.applications.decide");
   const id = idOf(formData);
   if (id) await must(sb.from("school_applications").delete().eq("id", id), "delete application");
   revalidate("/admin/school/applications");
@@ -230,7 +228,7 @@ export async function deleteApplication(formData: FormData) {
 
 // ---------- students (admin) ----------
 export async function upsertStudent(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.students.manage");
   const user_id = str(formData, "user_id");
   if (!user_id) return;
   const status = str(formData, "status");
@@ -252,7 +250,7 @@ export async function upsertStudent(formData: FormData) {
 }
 
 export async function deleteStudent(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.students.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_students").delete().eq("id", id), "delete student");
   revalidate("/admin/school/students");
@@ -260,7 +258,7 @@ export async function deleteStudent(formData: FormData) {
 
 // ---------- materials (editor) ----------
 export async function upsertSchoolMaterial(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.materials.manage");
   const title = str(formData, "title");
   if (!title) return;
   const kind = str(formData, "kind");
@@ -280,7 +278,7 @@ export async function upsertSchoolMaterial(formData: FormData) {
 }
 
 export async function deleteSchoolMaterial(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.materials.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_materials").delete().eq("id", id), "delete material");
   revalidate("/admin/school/materials");
@@ -288,7 +286,7 @@ export async function deleteSchoolMaterial(formData: FormData) {
 
 // ---------- results (admin) ----------
 export async function upsertSchoolResult(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.results.manage");
   const student_id = num(formData, "student_id");
   const label = str(formData, "label");
   if (!student_id || !label) return;
@@ -313,7 +311,7 @@ export async function upsertSchoolResult(formData: FormData) {
 }
 
 export async function deleteSchoolResult(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.results.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_results").delete().eq("id", id), "delete result");
   revalidate("/admin/school/students");
@@ -321,7 +319,7 @@ export async function deleteSchoolResult(formData: FormData) {
 
 // ---------- awards (admin) ----------
 export async function addSchoolAward(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.awards.manage");
   const student_id = num(formData, "student_id");
   const title = str(formData, "title");
   if (!student_id || !title) return;
@@ -347,7 +345,7 @@ export async function addSchoolAward(formData: FormData) {
 }
 
 export async function deleteSchoolAward(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.awards.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_awards").delete().eq("id", id), "delete award");
   revalidate("/admin/school/students");
@@ -355,7 +353,7 @@ export async function deleteSchoolAward(formData: FormData) {
 
 // ---------- fees (admin) ----------
 export async function upsertSchoolFee(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.fees.manage");
   const student_id = num(formData, "student_id");
   const amount = Number(formData.get("amount"));
   if (!student_id || !Number.isFinite(amount) || amount <= 0) return;
@@ -377,7 +375,7 @@ export async function upsertSchoolFee(formData: FormData) {
 }
 
 export async function deleteSchoolFee(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.fees.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_fees").delete().eq("id", id), "delete fee");
   revalidate("/admin/school/students");
@@ -385,7 +383,7 @@ export async function deleteSchoolFee(formData: FormData) {
 
 // ---------- sessions / class schedule (editor) ----------
 export async function upsertSchoolSession(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.schedule.manage");
   const title = str(formData, "title");
   const starts_at = dtOf(formData, "starts_at");
   if (!title || !starts_at) return;
@@ -409,7 +407,7 @@ export async function upsertSchoolSession(formData: FormData) {
 }
 
 export async function deleteSchoolSession(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.schedule.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_sessions").delete().eq("id", id), "delete session");
   revalidate("/admin/school/schedule");
@@ -417,7 +415,7 @@ export async function deleteSchoolSession(formData: FormData) {
 
 // ---------- assignments & exams (editor) ----------
 export async function upsertSchoolAssignment(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.assignments.manage");
   const title = str(formData, "title");
   if (!title) return;
   const kind = str(formData, "kind");
@@ -436,7 +434,7 @@ export async function upsertSchoolAssignment(formData: FormData) {
 }
 
 export async function deleteSchoolAssignment(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("school.assignments.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_assignments").delete().eq("id", id), "delete assignment");
   revalidate("/admin/school/assignments");
@@ -444,7 +442,7 @@ export async function deleteSchoolAssignment(formData: FormData) {
 
 // ---------- submission grading (admin) ----------
 export async function gradeSchoolSubmission(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.grading.manage");
   const id = idOf(formData);
   if (!id) return;
   const score = num(formData, "score");
@@ -486,7 +484,7 @@ export async function gradeSchoolSubmission(formData: FormData) {
 }
 
 export async function deleteSchoolSubmission(formData: FormData) {
-  const sb = await serviceOrFail("admin");
+  const sb = await serviceOrFail("school.grading.manage");
   const id = idOf(formData);
   if (id) await must(sb.from("school_submissions").delete().eq("id", id), "delete submission");
   revalidate("/admin/school/assignments");

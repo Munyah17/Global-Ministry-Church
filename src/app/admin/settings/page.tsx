@@ -20,7 +20,7 @@ export default async function AdminSettingsPage({
   const { edit } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard min="admin">
+    <AdminGuard permission="site.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Site settings</h1>

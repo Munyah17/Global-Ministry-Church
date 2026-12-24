@@ -38,6 +38,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Member portal: `/portal` (Supabase Auth email+password; guarded via `(authed)` route group + `src/proxy.ts`). Server actions in `src/app/portal/actions.ts`; forced first-login password changes use server-controlled `app_metadata.must_change_password` only. Migrate legacy user-metadata flags with `node scripts/migrate-password-flags.mjs`
 - Admin member tools: `/admin/members` (role assignment), `/admin/announcements`, `/admin/sermons`, `/admin/giving` — use `createServiceSupabase()` (service key, server-only)
 - Supabase clients: `src/lib/supabase.ts` (server/service) + `src/lib/supabase-browser.ts` (browser). Schema + RLS in `supabase/schema.sql`; schema v6 adds `admin_audit_log`, durable `enquiries`, public service-only rate-limit RPCs, and staff update/delete policies for announcements/sermons
+- Departments (head/deputy assignments): `/admin/departments` (super_admin) — JSON in `site_settings` key `departments` via `src/lib/departments.ts`; falls back to `site.departments` until first save. Public pages `/departments`, `/about`, `/healing` read via `getDepartments()`
 - Theme tokens (navy/gold/cream) + `.article-body` prose styles in `src/app/globals.css` (custom classes are inside `@layer components`)
 
 <!-- END:project-info -->

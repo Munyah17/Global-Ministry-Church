@@ -30,7 +30,7 @@ export default async function AdminSchoolIntakesPage({
   const { edit, editUpdate } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard>
+    <AdminGuard permission="school.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <p className="text-sm"><Link href="/admin/school" className="font-semibold text-gold-700">← School of Ministry</Link></p>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { MailIcon, PhoneIcon } from "@/components/icons";
 import { PageHeader } from "@/components/page-header";
+import { getDepartments } from "@/lib/departments";
 import { peoplePhotoSrc } from "@/lib/people-photos";
 import { site } from "@/lib/site";
 
@@ -69,7 +70,8 @@ function PersonRow({ name }: { name: string }) {
   );
 }
 
-export default function DepartmentsPage() {
+export default async function DepartmentsPage() {
+  const departments = await getDepartments();
   return (
     <>
       <PageHeader
@@ -119,14 +121,14 @@ export default function DepartmentsPage() {
             of the ministry covered.
           </p>
           <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {site.departments.map((d) => (
+            {departments.map((d) => (
               <div key={d.name} className="card p-6 sm:p-7">
                 <h3 className="font-display text-lg font-bold text-navy-950">{d.name}</h3>
                 <dl className="mt-4 space-y-4 text-base">
                   {(
                     [
                       ["Head", d.head, "text-gold-600"],
-                      ["Deputy", "deputy" in d ? d.deputy : null, "text-navy-500"],
+                      ["Deputy", d.deputy || null, "text-navy-500"],
                     ] as const
                   )
                     .filter(([, names]) => names)

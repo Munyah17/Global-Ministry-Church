@@ -16,7 +16,7 @@ export default async function EditPostPage({
   if (!post) notFound();
 
   return (
-    <AdminGuard>
+    <AdminGuard permission="posts.edit">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display mb-8 text-3xl font-bold text-navy-950">Edit post</h1>

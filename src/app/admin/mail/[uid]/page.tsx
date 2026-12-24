@@ -18,7 +18,7 @@ export default async function AdminMailMessagePage({
   const sent = box === "sent";
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard min="admin">
+    <AdminGuard permission="mail.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <Link href={`/admin/mail${sent ? "?box=sent" : ""}`} className="text-sm font-semibold text-gold-700 hover:underline">

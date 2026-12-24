@@ -8,7 +8,8 @@ import {
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
-import { adminRole, roleAtLeast } from "@/lib/auth";
+import { adminRole, adminSession } from "@/lib/auth";
+import { hasPermission } from "@/lib/rbac";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
@@ -56,8 +57,9 @@ export default async function AdminSchoolAssignmentsPage({
 }) {
   const { edit, assignment } = await searchParams;
   const role = (await adminRole()) ?? "editor";
+  const session = await adminSession();
   return (
-    <AdminGuard>
+    <AdminGuard permission="school.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <p className="text-sm"><Link href="/admin/school" className="font-semibold text-gold-700">← School of Ministry</Link></p>
@@ -69,7 +71,7 @@ export default async function AdminSchoolAssignmentsPage({
           <Manager
             edit={Number(edit) || null}
             assignmentId={Number(assignment) || null}
-            canGrade={roleAtLeast(role, "admin")}
+            canGrade={hasPermission(session, "school.grading.manage")}
           />
         ) : (
           <SupabaseNotice />

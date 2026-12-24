@@ -24,7 +24,7 @@ export default async function AdminPaymentsPage({
   const { edit, kind } = await searchParams;
   const role = (await adminRole()) ?? "editor";
   return (
-    <AdminGuard min="admin">
+    <AdminGuard permission="payments.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Payment methods</h1>
