@@ -106,11 +106,17 @@ export const site = {
       name: "WOG Chiedza",
       contact: "+44 7921 393079",
     },
+    {
+      role: "Council of Elders",
+      name: "Elder Perseverance Hadebe",
+      photo: "/leaders/elder-perseverance-hadebe.jpg",
+    },
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
   peoplePhotos: {
     "Apostle Karen Chingwanangwana": "/leaders/apostle-karen-chingwanangwana.jpg",
     "Elder Phionah": "/leaders/elder-phionah.jpg",
+    "Elder Perseverance Hadebe": "/leaders/elder-perseverance-hadebe.jpg",
     "Apostle Ococo": "/leaders/apostle-ococo.png",
     "Evangelist Esther Shonhiwa": "/leaders/evangelist-esther-shonhiwa.jpg",
     "Evangelist Winnie": "/leaders/evangelist-winnie.jpg",
