@@ -1,17 +1,15 @@
+import { requirePortalUser } from "@/lib/portal-user";
+import Link from "next/link";
 import { joinMinistry, leaveMinistry, updateProfile } from "@/app/portal/actions";
 import { CheckIcon, MinistryIcon } from "@/components/icons";
 import { site } from "@/lib/site";
-import { createServerSupabase } from "@/lib/supabase";
 
 export default async function ProfilePage() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requirePortalUser();
 
   const [{ data: profile }, { data: signups }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user!.id).single(),
-    supabase.from("ministry_signups").select("ministry").eq("member_id", user!.id),
+    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase.from("ministry_signups").select("ministry").eq("member_id", user.id),
   ]);
 
   const joined = new Set((signups ?? []).map((s) => s.ministry));
@@ -44,7 +42,12 @@ export default async function ProfilePage() {
             </label>
             <input name="phone" type="tel" defaultValue={profile?.phone ?? ""} className={inputCls} />
           </div>
-          <button type="submit" className="btn-primary">Save changes</button>
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="submit" className="btn-primary">Save changes</button>
+            <Link href="/portal/change-password" className="text-sm font-semibold text-navy-600 hover:text-gold-700">
+              Change password
+            </Link>
+          </div>
         </form>
 
         <div className="card h-fit p-6">

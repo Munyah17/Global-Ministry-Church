@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { PortalNav } from "@/components/portal-nav";
+import { PortalNav, type PortalRole } from "@/components/portal-nav";
 import { mustChangePassword } from "@/lib/password-change";
 import { createServerSupabase, supabaseConfigured } from "@/lib/supabase";
 
@@ -33,13 +33,20 @@ export default async function PortalAuthedLayout({
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("full_name, email")
+    .select("full_name, email, role, is_admin")
     .eq("id", user.id)
     .single();
 
+  const portalRole: PortalRole =
+    profile?.role === "super_admin" || profile?.role === "admin" || profile?.role === "editor"
+      ? profile.role
+      : profile?.is_admin
+        ? "admin"
+        : "member";
+
   return (
     <div className="bg-navy-50/60 lg:flex">
-      <PortalNav name={profile?.full_name || user.email || "Member"} />
+      <PortalNav name={profile?.full_name || user.email || "Member"} role={portalRole} />
       {children}
     </div>
   );

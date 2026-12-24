@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { createBrowserSupabase, supabaseConfigured } from "@/lib/supabase-browser";
+import { signInPortal, signUpPortal } from "@/app/portal/actions";
+import { supabaseConfigured } from "@/lib/supabase-browser";
 
 export default function PortalLoginPage() {
   const router = useRouter();
@@ -31,29 +33,26 @@ export default function PortalLoginPage() {
     setError("");
     setNotice("");
     const fd = new FormData(e.currentTarget);
-    const email = String(fd.get("email") ?? "").trim();
-    const password = String(fd.get("password") ?? "");
-    const supabase = createBrowserSupabase();
-
     if (mode === "signin") {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setError(error.message);
+      const result = await signInPortal(fd);
+      if (!result.ok) {
+        setError(result.error);
         setLoading(false);
         return;
       }
     } else {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { data: { full_name: String(fd.get("full_name") ?? "").trim() } },
-      });
-      if (error) {
-        setError(error.message);
+      const result = await signUpPortal(fd);
+      if (!result.ok) {
+        setError(result.error);
         setLoading(false);
         return;
       }
-      setNotice("Account created! If email confirmation is enabled, check your inbox first.");
+      if (result.confirmationRequired) {
+        setNotice("Account created! Check your inbox to confirm your email before signing in.");
+        setLoading(false);
+        return;
+      }
+      setNotice("Account created!");
     }
     router.push("/portal");
     router.refresh();
@@ -102,8 +101,8 @@ export default function PortalLoginPage() {
             name="password"
             type="password"
             required
-            minLength={6}
-            placeholder="Password (min 6 characters)"
+            minLength={mode === "signup" ? 8 : 6}
+            placeholder={mode === "signup" ? "Password (min 8 characters)" : "Password"}
             autoComplete={mode === "signin" ? "current-password" : "new-password"}
             className={inputCls}
           />
@@ -119,6 +118,11 @@ export default function PortalLoginPage() {
         <button type="submit" disabled={loading} className="btn-primary mt-5 w-full">
           {loading ? "Please wait…" : mode === "signin" ? "Sign In" : "Create Account"}
         </button>
+        {mode === "signin" && (
+          <Link href="/portal/forgot-password" className="mt-4 block text-center text-sm font-semibold text-navy-600 hover:text-gold-700">
+            Forgot your password?
+          </Link>
+        )}
       </form>
     </div>
   );

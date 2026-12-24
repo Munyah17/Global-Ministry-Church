@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/admin-service";
 import { isAdmin } from "@/lib/auth";
 import { deletePost, getPost, savePost, slugify, storageWritable } from "@/lib/posts";
 
@@ -39,6 +40,12 @@ export async function PUT(req: Request, ctx: Ctx) {
     slug
   );
 
+  await logAdminAction({
+    action: "update",
+    entity: "posts",
+    entityId: post.slug,
+    summary: post.title,
+  });
   return NextResponse.json({ post });
 }
 
@@ -49,5 +56,6 @@ export async function DELETE(_req: Request, ctx: Ctx) {
   }
   const { slug } = await ctx.params;
   deletePost(slug);
+  await logAdminAction({ action: "delete", entity: "posts", entityId: slug });
   return NextResponse.json({ ok: true });
 }

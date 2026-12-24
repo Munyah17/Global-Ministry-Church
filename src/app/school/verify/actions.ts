@@ -1,5 +1,6 @@
 "use server";
 
+import { consumeRateLimit, rateLimitKey, requestIp } from "@/lib/rate-limit";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 export type VerificationResult = {
@@ -29,6 +30,17 @@ export async function verifyCertificate(
   // filter string can't be malformed.
   const safe = code.replace(/[^a-zA-Z0-9-]/g, "");
   if (!safe) return { ok: false, error: "Enter a valid verify code." };
+
+  const ip = await requestIp();
+  const retryAfter = await consumeRateLimit(
+    rateLimitKey("certificate-verify", ip),
+    15,
+    10 * 60 * 1000
+  );
+  if (retryAfter) {
+    const minutes = Math.max(1, Math.ceil(retryAfter / 60));
+    return { ok: false, error: `Too many verification attempts. Please try again in about ${minutes} minutes.` };
+  }
 
   const sb = createServiceSupabase();
   const { data: award, error } = await sb

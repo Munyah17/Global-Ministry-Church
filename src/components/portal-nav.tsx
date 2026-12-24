@@ -14,7 +14,27 @@ const links = [
   { href: "/portal/profile", label: "Profile" },
 ];
 
-export function PortalNav({ name }: { name: string }) {
+export type PortalRole = "member" | "editor" | "admin" | "super_admin";
+
+type StaffRole = Exclude<PortalRole, "member">;
+
+const ROLE_RANK: Record<PortalRole, number> = { member: 0, editor: 1, admin: 2, super_admin: 3 };
+
+const adminAccess = (href: string) => `/portal/admin-access?next=${encodeURIComponent(href)}`;
+
+const adminLinks: { href: string; label: string; min: StaffRole }[] = [
+  { href: "/admin", label: "Admin dashboard", min: "editor" },
+  { href: "/admin/posts", label: "Content management", min: "editor" },
+  { href: "/admin/school", label: "School admin", min: "editor" },
+  { href: "/admin/site", label: "Website builder", min: "admin" },
+  { href: "/admin/enquiries", label: "Enquiries", min: "admin" },
+  { href: "/admin/mail", label: "Mail", min: "admin" },
+  { href: "/admin/settings", label: "Settings", min: "admin" },
+  { href: "/admin/staff", label: "Staff management", min: "super_admin" },
+  { href: "/admin/audit", label: "Audit log", min: "super_admin" },
+];
+
+export function PortalNav({ name, role = "member" }: { name: string; role?: PortalRole }) {
   const pathname = usePathname();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -22,6 +42,7 @@ export function PortalNav({ name }: { name: string }) {
 
   async function signOut() {
     setBusy(true);
+    await fetch("/api/admin/logout", { method: "POST" });
     await createBrowserSupabase().auth.signOut();
     router.push("/portal/login");
     router.refresh();
@@ -35,24 +56,38 @@ export function PortalNav({ name }: { name: string }) {
     </div>
   );
 
-  const navLinks = (onNavigate?: () => void) => (
-    <nav className="scrollbar-none flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
-      {links.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          onClick={onNavigate}
-          className={`block rounded-xl px-4 py-2.5 font-medium transition-colors ${
-            pathname === l.href
-              ? "bg-white/15 text-white"
-              : "text-white/65 hover:bg-white/5 hover:text-white"
-          }`}
-        >
-          {l.label}
-        </Link>
-      ))}
-    </nav>
-  );
+  const visibleAdminLinks = adminLinks.filter((l) => ROLE_RANK[role] >= ROLE_RANK[l.min]);
+
+  const navLinks = (onNavigate?: () => void) => {
+    const renderLink = (l: { href: string; label: string }, key: string, href = l.href) => (
+      <Link
+        key={key}
+        href={href}
+        onClick={onNavigate}
+        className={`block rounded-xl px-4 py-2.5 font-medium transition-colors ${
+          pathname === l.href
+            ? "bg-white/15 text-white"
+            : "text-white/65 hover:bg-white/5 hover:text-white"
+        }`}
+      >
+        {l.label}
+      </Link>
+    );
+
+    return (
+      <nav className="scrollbar-none flex-1 space-y-1 overflow-y-auto px-3 py-4 text-sm">
+        {links.map((l) => renderLink(l, l.href))}
+        {visibleAdminLinks.length > 0 && (
+          <div className="pt-4">
+            <p className="px-4 pb-2 text-[0.65rem] font-bold uppercase tracking-[0.2em] text-gold-300/80">
+              Administration
+            </p>
+            {visibleAdminLinks.map((l) => renderLink(l, l.href, adminAccess(l.href)))}
+          </div>
+        )}
+      </nav>
+    );
+  };
 
   const signOutBtn = (
     <button

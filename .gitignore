@@ -42,3 +42,26 @@ next-env.d.ts
 
 # Contact form submissions (personal data)
 content/enquiries.jsonl
+
+# Local AI-tool skill artifacts (not application code)
+/.adal/
+/.agents/
+/.aider-desk/
+/.bob/
+/.claude/
+/.codeartsdoer/
+/.codebuddy/
+/.codemaker/
+/.continue/
+/.forge/
+/.inferencesh/
+/.jazz/
+/.kode/
+/.lingma/
+/.moxby/
+/.neovate/
+/.terramind/
+/.tinycloud/
+/.trae/
+/data/skills/
+/skills-lock.json

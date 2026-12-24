@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
-import { adminPasscode, setAdminCookie, type AdminRole } from "@/lib/auth";
+import { adminPasscode, adminRoleFromProfile, setAdminCookie } from "@/lib/auth";
 import { mustChangePassword } from "@/lib/password-change";
+import { clearRateLimit, consumeRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import {
   createServerSupabase,
   createServiceSupabase,
@@ -9,15 +10,10 @@ import {
   supabaseConfigured,
 } from "@/lib/supabase";
 
-type AttemptBucket = { count: number; resetAt: number };
-
 const ATTEMPT_WINDOW_MS = 10 * 60 * 1000;
 const PASSCODE_MAX_ATTEMPTS = 8;
 const ACCOUNT_MAX_ATTEMPTS = 12;
 const GLOBAL_IP_MAX_ATTEMPTS = 30;
-const MAX_ATTEMPT_KEYS = 5000;
-const loginAttempts = new Map<string, AttemptBucket>();
-
 function clientIp(req: Request) {
   const vercelIp = req.headers.get("x-vercel-forwarded-for")?.split(",").pop()?.trim();
   if (vercelIp) return vercelIp;
@@ -27,32 +23,7 @@ function clientIp(req: Request) {
 }
 
 function loginKey(req: Request, kind: string, identifier = "") {
-  return crypto
-    .createHash("sha256")
-    .update(`${kind}:${clientIp(req)}:${identifier.toLowerCase()}`)
-    .digest("hex");
-}
-
-function consumeLoginAttempt(key: string, maxAttempts: number) {
-  const now = Date.now();
-  for (const [attemptKey, bucket] of loginAttempts) {
-    if (bucket.resetAt <= now) loginAttempts.delete(attemptKey);
-  }
-  if (loginAttempts.size >= MAX_ATTEMPT_KEYS) {
-    const oldest = loginAttempts.keys().next().value;
-    if (oldest) loginAttempts.delete(oldest);
-  }
-
-  const bucket = loginAttempts.get(key);
-  if (!bucket) {
-    loginAttempts.set(key, { count: 1, resetAt: now + ATTEMPT_WINDOW_MS });
-    return 0;
-  }
-  if (bucket.count >= maxAttempts) {
-    return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
-  }
-  bucket.count += 1;
-  return 0;
+  return rateLimitKey(kind, clientIp(req), identifier.toLowerCase());
 }
 
 function tooManyAttempts(retryAfter: number) {
@@ -70,7 +41,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  const ipRetryAfter = consumeLoginAttempt(loginKey(req, "ip"), GLOBAL_IP_MAX_ATTEMPTS);
+  const ipRetryAfter = await consumeRateLimit(loginKey(req, "ip"), GLOBAL_IP_MAX_ATTEMPTS, ATTEMPT_WINDOW_MS);
   if (ipRetryAfter) return tooManyAttempts(ipRetryAfter);
 
   if (body.passcode !== undefined) {
@@ -91,8 +62,12 @@ export async function POST(req: Request) {
  *  via email/password sign-in below, so passcode holders cannot manage staff,
  *  leadership profiles or role assignments. */
 async function passcodeLogin(given: string, key: string) {
-  const retryAfter = consumeLoginAttempt(key, PASSCODE_MAX_ATTEMPTS);
-  if (retryAfter) return tooManyAttempts(retryAfter);
+  const globalKey = rateLimitKey("admin-passcode-global");
+  const [retryAfter, globalRetryAfter] = await Promise.all([
+    consumeRateLimit(key, PASSCODE_MAX_ATTEMPTS, ATTEMPT_WINDOW_MS),
+    consumeRateLimit(globalKey, 30, ATTEMPT_WINDOW_MS),
+  ]);
+  if (retryAfter || globalRetryAfter) return tooManyAttempts(Math.max(retryAfter, globalRetryAfter));
 
   const expected = adminPasscode();
   if (!expected) {
@@ -106,13 +81,13 @@ async function passcodeLogin(given: string, key: string) {
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return NextResponse.json({ error: "Incorrect passcode." }, { status: 401 });
   }
-  loginAttempts.delete(key);
+  await Promise.all([clearRateLimit(key), clearRateLimit(globalKey)]);
   await setAdminCookie("admin");
   return NextResponse.json({ ok: true, role: "admin" });
 }
 
 async function accountLogin(identifier: string, password: string, key: string) {
-  const retryAfter = consumeLoginAttempt(key, ACCOUNT_MAX_ATTEMPTS);
+  const retryAfter = await consumeRateLimit(key, ACCOUNT_MAX_ATTEMPTS, ATTEMPT_WINDOW_MS);
   if (retryAfter) return tooManyAttempts(retryAfter);
 
   if (!supabaseConfigured() || !serviceConfigured()) {
@@ -136,6 +111,10 @@ async function accountLogin(identifier: string, password: string, key: string) {
     email = byUsername.email;
   }
 
+  const identityKey = rateLimitKey("admin-account", email.toLowerCase());
+  const identityRetryAfter = await consumeRateLimit(identityKey, 15, ATTEMPT_WINDOW_MS);
+  if (identityRetryAfter) return tooManyAttempts(identityRetryAfter);
+
   const portal = await createServerSupabase();
   const { data, error } = await portal.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
@@ -148,14 +127,7 @@ async function accountLogin(identifier: string, password: string, key: string) {
     .eq("id", data.user.id)
     .single();
 
-  const role: AdminRole | null =
-    profile?.role === "super_admin"
-      ? "super_admin"
-      : profile?.role === "admin" || profile?.is_admin
-        ? "admin"
-        : profile?.role === "editor"
-          ? "editor"
-          : null;
+  const role = adminRoleFromProfile(profile);
 
   if (!role) {
     return NextResponse.json(
@@ -174,7 +146,7 @@ async function accountLogin(identifier: string, password: string, key: string) {
     );
   }
 
-  loginAttempts.delete(key);
+  await Promise.all([clearRateLimit(key), clearRateLimit(identityKey)]);
   await setAdminCookie(role, data.user.id);
   return NextResponse.json({ ok: true, role });
 }

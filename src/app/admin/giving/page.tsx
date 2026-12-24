@@ -7,6 +7,7 @@ import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
+import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 export default async function AdminGivingPage({
   searchParams,
 }: {
@@ -105,9 +106,14 @@ async function GivingManager({ monthOnly, method }: { monthOnly: boolean; method
                 <td className="px-5 py-3 text-right">
                   <form action={deleteGiving} className="inline">
                     <input type="hidden" name="id" value={g.id} />
-                    <button type="submit" className="text-xs font-semibold text-red-600 hover:underline">
+                    <ConfirmActionButton
+                      title="Delete record?"
+                      message="Delete this record? This cannot be undone."
+                      confirmLabel="Delete"
+                      className="text-xs font-semibold text-red-600 hover:underline"
+                    >
                       Delete
-                    </button>
+                    </ConfirmActionButton>
                   </form>
                 </td>
               </tr>

@@ -22,7 +22,7 @@ export async function AdminGuard({
             Your staff role ({role}) doesn&apos;t include access to this section.{" "}
             {min === "super_admin"
               ? "Only the super admin account can open it — the shared admin passcode grants admin, not super admin, access."
-              : "Ask a site administrator to change your role, or sign in with the admin passcode."}
+              : "Ask a site administrator to change your role, or sign in with an authorised admin account."}
           </p>
         </div>
       </div>

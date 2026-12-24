@@ -8,6 +8,7 @@ import { adminRole } from "@/lib/auth";
 import { isManagedSiteSetting } from "@/lib/protected-settings";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
+import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 const inputCls =
   "w-full rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
 
@@ -83,9 +84,14 @@ async function Manager({ edit }: { edit: string | null }) {
               </Link>
               <form action={deleteSetting}>
                 <input type="hidden" name="key" value={s.key} />
-                <button type="submit" className="text-xs font-semibold text-red-600 hover:underline">
-                  Delete
-                </button>
+                <ConfirmActionButton
+                      title="Delete record?"
+                      message="Delete this record? This cannot be undone."
+                      confirmLabel="Delete"
+                      className="text-xs font-semibold text-red-600 hover:underline"
+                    >
+                      Delete
+                    </ConfirmActionButton>
               </form>
             </div>
           </div>

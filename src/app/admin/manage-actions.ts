@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logAdminAction } from "@/lib/admin-service";
 import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
 import { GIVING_SETTING_KEYS } from "@/lib/giving-settings";
 import {
@@ -23,6 +24,25 @@ async function serviceOrFail(min: AdminRole = "admin") {
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const idOf = (fd: FormData) => Number(fd.get("id")) || null;
 
+type WriteResult = { error: { message: string } | null };
+
+async function must(
+  query: unknown,
+  label: string,
+  audit: { entityId?: string | number | null; summary?: string; metadata?: Record<string, unknown> } = {}
+) {
+  const { error } = await (query as Promise<WriteResult>);
+  if (error) throw new Error(`${label}: ${error.message}`);
+  const [verb, ...entityParts] = label.split(" ");
+  await logAdminAction({
+    action: verb === "save" ? "upsert" : verb,
+    entity: entityParts.join("_") || "admin_record",
+    entityId: audit.entityId,
+    summary: audit.summary ?? label,
+    metadata: audit.metadata,
+  });
+}
+
 // ---------- events (staff) ----------
 export async function upsertEvent(formData: FormData) {
   const sb = await serviceOrFail("editor");
@@ -41,8 +61,10 @@ export async function upsertEvent(formData: FormData) {
     updated_at: new Date().toISOString(),
   };
   const id = idOf(formData);
-  if (id) await sb.from("events").update(row).eq("id", id);
-  else await sb.from("events").insert(row);
+  await must(
+    id ? sb.from("events").update(row).eq("id", id) : sb.from("events").insert(row),
+    "save events"
+  );
   revalidatePath("/admin/events");
   revalidatePath("/");
   revalidatePath("/news");
@@ -51,7 +73,7 @@ export async function upsertEvent(formData: FormData) {
 export async function deleteEvent(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("events").delete().eq("id", id);
+  if (id) await must(sb.from("events").delete().eq("id", id), "delete events");
   revalidatePath("/admin/events");
   revalidatePath("/");
   revalidatePath("/news");
@@ -71,8 +93,10 @@ export async function upsertProgramme(formData: FormData) {
     published: formData.get("published") === "on",
   };
   const id = idOf(formData);
-  if (id) await sb.from("programmes").update(row).eq("id", id);
-  else await sb.from("programmes").insert(row);
+  await must(
+    id ? sb.from("programmes").update(row).eq("id", id) : sb.from("programmes").insert(row),
+    "save programmes"
+  );
   revalidatePath("/admin/programmes");
   revalidatePath("/");
 }
@@ -80,7 +104,7 @@ export async function upsertProgramme(formData: FormData) {
 export async function deleteProgramme(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("programmes").delete().eq("id", id);
+  if (id) await must(sb.from("programmes").delete().eq("id", id), "delete programmes");
   revalidatePath("/admin/programmes");
   revalidatePath("/");
 }
@@ -100,15 +124,17 @@ export async function upsertMedia(formData: FormData) {
     published: formData.get("published") === "on",
   };
   const id = idOf(formData);
-  if (id) await sb.from("media").update(row).eq("id", id);
-  else await sb.from("media").insert(row);
+  await must(
+    id ? sb.from("media").update(row).eq("id", id) : sb.from("media").insert(row),
+    "save media"
+  );
   revalidatePath("/admin/media");
 }
 
 export async function deleteMedia(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("media").delete().eq("id", id);
+  if (id) await must(sb.from("media").delete().eq("id", id), "delete media");
   revalidatePath("/admin/media");
 }
 
@@ -130,15 +156,17 @@ export async function recordDonation(formData: FormData) {
     received_at: str(formData, "received_at") || new Date().toISOString().slice(0, 10),
   };
   const id = idOf(formData);
-  if (id) await sb.from("donations").update(row).eq("id", id);
-  else await sb.from("donations").insert(row);
+  await must(
+    id ? sb.from("donations").update(row).eq("id", id) : sb.from("donations").insert(row),
+    "save donations"
+  );
   revalidatePath("/admin/donations");
 }
 
 export async function deleteDonation(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("donations").delete().eq("id", id);
+  if (id) await must(sb.from("donations").delete().eq("id", id), "delete donations");
   revalidatePath("/admin/donations");
 }
 
@@ -158,8 +186,10 @@ export async function upsertPaymentMethod(formData: FormData) {
     sort_order: Number(formData.get("sort_order")) || 0,
   };
   const id = idOf(formData);
-  if (id) await sb.from("payment_methods").update(row).eq("id", id);
-  else await sb.from("payment_methods").insert(row);
+  await must(
+    id ? sb.from("payment_methods").update(row).eq("id", id) : sb.from("payment_methods").insert(row),
+    "save payment_methods"
+  );
   revalidatePath("/admin/payments");
   revalidatePath("/donate");
 }
@@ -167,7 +197,7 @@ export async function upsertPaymentMethod(formData: FormData) {
 export async function deletePaymentMethod(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("payment_methods").delete().eq("id", id);
+  if (id) await must(sb.from("payment_methods").delete().eq("id", id), "delete payment_methods");
   revalidatePath("/admin/payments");
   revalidatePath("/donate");
 }
@@ -180,14 +210,17 @@ export async function upsertSetting(formData: FormData) {
   if (isManagedSiteSetting(key)) {
     throw new Error("This setting has a dedicated validated editor and cannot be changed here");
   }
-  await sb.from("site_settings").upsert(
-    {
-      key,
-      value: str(formData, "value"),
-      description: str(formData, "description"),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "key" }
+  await must(
+    sb.from("site_settings").upsert(
+      {
+        key,
+        value: str(formData, "value"),
+        description: str(formData, "description"),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    ),
+    "save site setting"
   );
   revalidatePath("/admin/settings");
   revalidatePath("/donate");
@@ -199,7 +232,7 @@ export async function deleteSetting(formData: FormData) {
   if (isManagedSiteSetting(key)) {
     throw new Error("This setting has a dedicated validated editor and cannot be deleted here");
   }
-  if (key) await sb.from("site_settings").delete().eq("key", key);
+  if (key) await must(sb.from("site_settings").delete().eq("key", key), "delete site setting");
   revalidatePath("/admin/settings");
   revalidatePath("/donate");
 }
@@ -209,17 +242,60 @@ export async function deleteSetting(formData: FormData) {
 export async function upsertGivingSettings(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const now = new Date().toISOString();
-  await sb.from("site_settings").upsert(
-    GIVING_SETTING_KEYS.map((key) => ({
-      key,
-      value: str(formData, key),
-      description: "Giving / donate page",
-      updated_at: now,
-    })),
-    { onConflict: "key" }
+  await must(
+    sb.from("site_settings").upsert(
+      GIVING_SETTING_KEYS.map((key) => ({
+        key,
+        value: str(formData, key),
+        description: "Giving / donate page",
+        updated_at: now,
+      })),
+      { onConflict: "key" }
+    ),
+    "save giving settings"
   );
   revalidatePath("/admin/payments");
   revalidatePath("/donate");
+}
+
+export async function updateEnquiry(formData: FormData) {
+  const sb = await serviceOrFail("admin");
+  const id = str(formData, "id");
+  if (!id) return;
+  const requested = str(formData, "status");
+  const status = ["new", "read", "assigned", "resolved", "archived"].includes(requested)
+    ? requested
+    : "read";
+  const assignedTo = str(formData, "assigned_to");
+  if (assignedTo && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(assignedTo)) {
+    throw new Error("update enquiry: choose a valid staff assignee");
+  }
+  if (status === "assigned" && !assignedTo) {
+    throw new Error("update enquiry: choose the staff member this enquiry is assigned to");
+  }
+  const now = new Date().toISOString();
+  await must(
+    sb
+      .from("enquiries")
+      .update({
+        status,
+        assigned_to: assignedTo || null,
+        resolution_notes: str(formData, "resolution_notes"),
+        read_at: status === "new" ? null : now,
+        resolved_at: status === "resolved" ? now : null,
+        updated_at: now,
+      })
+      .eq("id", id),
+    "update enquiry",
+    {
+      entityId: id,
+      metadata: {
+        status,
+        assigned_to: assignedTo || null,
+      },
+    }
+  );
+  revalidatePath("/admin/enquiries");
 }
 
 // ---------- in-app mail (admin) ----------
@@ -238,6 +314,12 @@ export async function sendMailAction(formData: FormData) {
     subject,
     text,
     html: `<p style="white-space:pre-wrap">${esc(text)}</p>`,
+  });
+  await logAdminAction({
+    action: "send",
+    entity: "mail",
+    summary: subject,
+    metadata: { to },
   });
   revalidatePath("/admin/mail");
 }
@@ -258,8 +340,10 @@ export async function upsertLeader(formData: FormData) {
     updated_at: new Date().toISOString(),
   };
   const id = idOf(formData);
-  if (id) await sb.from("leaders").update(row).eq("id", id);
-  else await sb.from("leaders").insert(row);
+  await must(
+    id ? sb.from("leaders").update(row).eq("id", id) : sb.from("leaders").insert(row),
+    "save leaders"
+  );
   revalidatePath("/admin/leaders");
   revalidatePath("/about");
 }
@@ -267,7 +351,7 @@ export async function upsertLeader(formData: FormData) {
 export async function deleteLeader(formData: FormData) {
   const sb = await serviceOrFail("super_admin");
   const id = idOf(formData);
-  if (id) await sb.from("leaders").delete().eq("id", id);
+  if (id) await must(sb.from("leaders").delete().eq("id", id), "delete leaders");
   revalidatePath("/admin/leaders");
   revalidatePath("/about");
 }
@@ -287,8 +371,10 @@ export async function upsertDevotion(formData: FormData) {
     published: formData.get("published") === "on",
   };
   const id = idOf(formData);
-  if (id) await sb.from("devotions").update(row).eq("id", id);
-  else await sb.from("devotions").insert(row);
+  await must(
+    id ? sb.from("devotions").update(row).eq("id", id) : sb.from("devotions").insert(row),
+    "save devotions"
+  );
   revalidatePath("/admin/devotions");
   revalidatePath("/devotions");
 }
@@ -296,7 +382,7 @@ export async function upsertDevotion(formData: FormData) {
 export async function deleteDevotion(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("devotions").delete().eq("id", id);
+  if (id) await must(sb.from("devotions").delete().eq("id", id), "delete devotions");
   revalidatePath("/admin/devotions");
   revalidatePath("/devotions");
 }
@@ -318,8 +404,10 @@ export async function upsertPowerHour(formData: FormData) {
     published: formData.get("published") === "on",
   };
   const id = idOf(formData);
-  if (id) await sb.from("power_hours").update(row).eq("id", id);
-  else await sb.from("power_hours").insert(row);
+  await must(
+    id ? sb.from("power_hours").update(row).eq("id", id) : sb.from("power_hours").insert(row),
+    "save power_hours"
+  );
   revalidatePath("/admin/power-hours");
   revalidatePath("/power-hour");
 }
@@ -327,14 +415,14 @@ export async function upsertPowerHour(formData: FormData) {
 export async function deletePowerHour(formData: FormData) {
   const sb = await serviceOrFail("editor");
   const id = idOf(formData);
-  if (id) await sb.from("power_hours").delete().eq("id", id);
+  if (id) await must(sb.from("power_hours").delete().eq("id", id), "delete power_hours");
   revalidatePath("/admin/power-hours");
   revalidatePath("/power-hour");
 }
 
-// ---------- prayer points (staff) ----------
+// ---------- prayer points (admin) ----------
 export async function upsertPrayerPoint(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("admin");
   const title = str(formData, "title");
   if (!title) return;
   const row = {
@@ -344,16 +432,18 @@ export async function upsertPrayerPoint(formData: FormData) {
     published: formData.get("published") === "on",
   };
   const id = idOf(formData);
-  if (id) await sb.from("prayer_points").update(row).eq("id", id);
-  else await sb.from("prayer_points").insert(row);
+  await must(
+    id ? sb.from("prayer_points").update(row).eq("id", id) : sb.from("prayer_points").insert(row),
+    "save prayer_points"
+  );
   revalidatePath("/admin/healing");
   revalidatePath("/healing");
 }
 
 export async function deletePrayerPoint(formData: FormData) {
-  const sb = await serviceOrFail("editor");
+  const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("prayer_points").delete().eq("id", id);
+  if (id) await must(sb.from("prayer_points").delete().eq("id", id), "delete prayer_points");
   revalidatePath("/admin/healing");
   revalidatePath("/healing");
 }
@@ -364,17 +454,20 @@ export async function updatePrayerRequest(formData: FormData) {
   const id = idOf(formData);
   if (!id) return;
   const status = str(formData, "status");
-  await sb
-    .from("prayer_requests")
-    .update({ status: ["new", "praying", "answered"].includes(status) ? status : "new" })
-    .eq("id", id);
+  await must(
+    sb
+      .from("prayer_requests")
+      .update({ status: ["new", "praying", "answered"].includes(status) ? status : "new" })
+      .eq("id", id),
+    "update prayer request"
+  );
   revalidatePath("/admin/healing");
 }
 
 export async function deletePrayerRequest(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const id = idOf(formData);
-  if (id) await sb.from("prayer_requests").delete().eq("id", id);
+  if (id) await must(sb.from("prayer_requests").delete().eq("id", id), "delete prayer_requests");
   revalidatePath("/admin/healing");
 }
 
@@ -409,14 +502,17 @@ export async function upsertHeroSlide(formData: FormData) {
   else if (slides.length < MAX_HERO_SLIDES) slides.push(slide);
   else return;
   slides.sort((a, b) => a.sort - b.sort);
-  await sb.from("site_settings").upsert(
-    {
-      key: HERO_SETTINGS_KEY,
-      value: JSON.stringify(slides),
-      description: "Homepage hero slider (up to 10 slides)",
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "key" }
+  await must(
+    sb.from("site_settings").upsert(
+      {
+        key: HERO_SETTINGS_KEY,
+        value: JSON.stringify(slides),
+        description: "Homepage hero slider (up to 10 slides)",
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    ),
+    "save hero slides"
   );
   revalidatePath("/admin/hero");
   revalidatePath("/");
@@ -432,14 +528,17 @@ export async function deleteHeroSlide(formData: FormData) {
     .eq("key", HERO_SETTINGS_KEY)
     .maybeSingle();
   const slides = parseHeroSlides(data?.value as string | undefined).filter((s) => s.id !== id);
-  await sb.from("site_settings").upsert(
-    {
-      key: HERO_SETTINGS_KEY,
-      value: JSON.stringify(slides),
-      description: "Homepage hero slider (up to 10 slides)",
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "key" }
+  await must(
+    sb.from("site_settings").upsert(
+      {
+        key: HERO_SETTINGS_KEY,
+        value: JSON.stringify(slides),
+        description: "Homepage hero slider (up to 10 slides)",
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" }
+    ),
+    "save hero slides"
   );
   revalidatePath("/admin/hero");
   revalidatePath("/");

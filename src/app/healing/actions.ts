@@ -1,5 +1,6 @@
 "use server";
 
+import { consumeRateLimit, rateLimitKey, requestIp } from "@/lib/rate-limit";
 import { createServerSupabase, supabaseConfigured } from "@/lib/supabase";
 
 export type PrayerResult = { ok: boolean; error?: string };
@@ -14,6 +15,14 @@ export async function submitPrayerRequest(formData: FormData): Promise<PrayerRes
   const name = str(formData, "name");
   const request = str(formData, "request");
   if (!name || !request) return { ok: false, error: "Please give your name and your request." };
+
+  const ip = await requestIp();
+  const retryAfter = await consumeRateLimit(
+    rateLimitKey("prayer-request", ip),
+    5,
+    30 * 60 * 1000
+  );
+  if (retryAfter) return { ok: false, error: "Too many requests. Please try again later." };
 
   const supabase = await createServerSupabase();
   const { error } = await supabase.from("prayer_requests").insert({

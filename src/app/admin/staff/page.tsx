@@ -9,6 +9,7 @@ import {
 } from "@/app/admin/actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 import { FilterPills } from "@/components/admin/filter-pills";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
@@ -221,30 +222,52 @@ async function Manager({
                     <form action={resetStaffPassword} className="flex flex-wrap items-center gap-2">
                       <input type="hidden" name="id" value={s.id} />
                       <input name="password" type="password" required minLength={8} placeholder="New password (8+ chars)" className={`${inputCls} max-w-56`} />
-                      <button type="submit" className="text-xs font-semibold text-navy-600 hover:text-gold-700">
+                      <ConfirmActionButton
+                        title="Reset staff password?"
+                        message={`Reset the password for ${s.full_name || "this account"}? They will be required to change it on next sign-in.`}
+                        confirmLabel="Reset password"
+                        className="text-xs font-semibold text-navy-600 hover:text-gold-700"
+                      >
                         Reset password
-                      </button>
+                      </ConfirmActionButton>
                     </form>
                     {/* Suspend / demote / delete */}
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold">
                       <form action={setStaffSuspended}>
                         <input type="hidden" name="id" value={s.id} />
                         <input type="hidden" name="suspend" value={s.suspended ? "0" : "1"} />
-                        <button type="submit" className={s.suspended ? "text-green-700 hover:underline" : "text-gold-700 hover:underline"}>
+                        <ConfirmActionButton
+                          title={s.suspended ? "Reactivate login?" : "Suspend login?"}
+                          message={s.suspended
+                            ? `Reactivate the login for ${s.full_name || "this account"}?`
+                            : `Suspend the login for ${s.full_name || "this account"}? They will lose staff access until reactivated.`}
+                          confirmLabel={s.suspended ? "Reactivate" : "Suspend"}
+                          className={s.suspended ? "text-green-700 hover:underline" : "text-gold-700 hover:underline"}
+                        >
                           {s.suspended ? "Reactivate login" : "Suspend login"}
-                        </button>
+                        </ConfirmActionButton>
                       </form>
                       <form action={demoteStaff}>
                         <input type="hidden" name="id" value={s.id} />
-                        <button type="submit" className="text-navy-600 hover:underline">
+                        <ConfirmActionButton
+                          title="Remove staff access?"
+                          message={`Remove staff access for ${s.full_name || "this account"}? The member account will remain active.`}
+                          confirmLabel="Remove access"
+                          className="text-navy-600 hover:underline"
+                        >
                           Remove staff access
-                        </button>
+                        </ConfirmActionButton>
                       </form>
                       <form action={deleteStaff}>
                         <input type="hidden" name="id" value={s.id} />
-                        <button type="submit" className="text-red-600 hover:underline">
+                        <ConfirmActionButton
+                          title="Delete staff account?"
+                          message={`Permanently delete the login and profile for ${s.full_name || "this account"}? This cannot be undone.`}
+                          confirmLabel="Delete account"
+                          className="text-red-600 hover:underline"
+                        >
                           Delete account
-                        </button>
+                        </ConfirmActionButton>
                       </form>
                     </div>
                   </div>

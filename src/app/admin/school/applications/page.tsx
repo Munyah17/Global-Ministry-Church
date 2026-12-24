@@ -2,6 +2,7 @@ import Link from "next/link";
 import { decideApplication, deleteApplication } from "@/app/admin/school-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
@@ -154,9 +155,14 @@ async function Manager({ filter }: { filter: string }) {
                   )}
                   <form action={deleteApplication}>
                     <input type="hidden" name="id" value={a.id} />
-                    <button type="submit" className="w-full text-xs font-semibold text-red-600 hover:underline">
+                    <ConfirmActionButton
+                      title="Delete application?"
+                      message={`Permanently delete the application from ${a.full_name || "this applicant"}? This cannot be undone.`}
+                      confirmLabel="Delete application"
+                      className="w-full text-xs font-semibold text-red-600 hover:underline"
+                    >
                       Delete application
-                    </button>
+                    </ConfirmActionButton>
                   </form>
                 </div>
               </div>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logAdminAction } from "@/lib/admin-service";
 import { adminRole, roleAtLeast } from "@/lib/auth";
 import {
   normalizeHexColor,
@@ -149,6 +150,12 @@ async function persist(
     { onConflict: "key" }
   );
   if (error) fail("The settings table is not available. Check the Supabase migration and try again.");
+  await logAdminAction({
+    action: "save_site_section",
+    entity: "site_settings",
+    entityId: key,
+    summary: section,
+  });
   revalidateSite();
   redirect(`/admin/site?saved=${encodeURIComponent(section)}#${section}`);
 }
@@ -422,6 +429,12 @@ export async function resetSiteSection(formData: FormData) {
   if (!key) fail("Unknown settings section.");
   const { error } = await sb.from("site_settings").delete().eq("key", key);
   if (error) fail("The settings table is not available. Check the Supabase migration and try again.");
+  await logAdminAction({
+    action: "reset_site_section",
+    entity: "site_settings",
+    entityId: key,
+    summary: section,
+  });
   revalidateSite();
   redirect(`/admin/site?reset=${encodeURIComponent(section)}#${section}`);
 }

@@ -1,9 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { mustChangePassword } from "@/lib/password-change";
-import { createServerSupabase } from "@/lib/supabase";
+import { requirePortalUser } from "@/lib/portal-user";
 
 /**
  * Student submits (or re-submits) work for an assignment.
@@ -11,12 +9,7 @@ import { createServerSupabase } from "@/lib/supabase";
  * database trigger prevent students from altering grading columns.
  */
 export async function submitAssignmentWork(formData: FormData) {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/portal/login");
-  if (mustChangePassword(user)) redirect("/portal/change-password");
+  const { supabase, user } = await requirePortalUser();
 
   const assignmentId = Number(formData.get("assignment_id")) || null;
   const body = String(formData.get("body") ?? "").trim();
@@ -64,12 +57,7 @@ export async function submitAssignmentWork(formData: FormData) {
 
 /** Student withdraws their own ungraded submission. */
 export async function withdrawSubmission(formData: FormData) {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/portal/login");
-  if (mustChangePassword(user)) redirect("/portal/change-password");
+  const { supabase, user } = await requirePortalUser();
 
   const id = Number(formData.get("id")) || null;
   if (!id) return;
@@ -94,12 +82,7 @@ export async function withdrawSubmission(formData: FormData) {
 
 /** Student cancels a pending online checkout row they no longer intend to pay. */
 export async function cancelPendingTuitionPayment(formData: FormData) {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/portal/login");
-  if (mustChangePassword(user)) redirect("/portal/change-password");
+  const { supabase, user } = await requirePortalUser();
 
   const id = Number(formData.get("id")) || null;
   if (!id) return;

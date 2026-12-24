@@ -1526,3 +1526,184 @@ create unique index if not exists school_awards_verify_code_key
   on public.school_awards (verify_code) where verify_code <> '';
 create unique index if not exists school_awards_certificate_no_key
   on public.school_awards (certificate_no) where certificate_no <> '';
+
+-- ============================================================
+-- Schema v6: administration audit, durable enquiries, login throttling
+-- ============================================================
+
+-- ---------- admin audit log (service-role writes only) ----------
+create table if not exists public.admin_audit_log (
+  id             bigint generated always as identity primary key,
+  actor_subject  text not null,
+  actor_role     text not null check (actor_role in ('editor','admin','super_admin')),
+  action         text not null,
+  entity         text not null,
+  entity_id      text not null default '',
+  summary        text not null default '',
+  metadata       jsonb not null default '{}'::jsonb,
+  created_at     timestamptz not null default now()
+);
+
+create index if not exists admin_audit_log_created_at
+  on public.admin_audit_log (created_at desc);
+create index if not exists admin_audit_log_entity
+  on public.admin_audit_log (entity, entity_id);
+create index if not exists admin_audit_log_actor
+  on public.admin_audit_log (actor_subject, created_at desc);
+
+alter table public.admin_audit_log enable row level security;
+-- No client policies: only the server-side service role writes or reads this table.
+
+-- ---------- enquiries (durable contact-form queue) ----------
+create table if not exists public.enquiries (
+  id               uuid primary key default gen_random_uuid(),
+  name             text not null,
+  email            text not null,
+  phone            text not null default '',
+  subject          text not null default 'General enquiry',
+  message          text not null,
+  emailed          boolean not null default false,
+  status           text not null default 'new',
+  assigned_to      uuid references public.profiles (id) on delete set null,
+  resolution_notes text not null default '',
+  read_at          timestamptz,
+  resolved_at      timestamptz,
+  received_at      timestamptz not null default now(),
+  created_at       timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'enquiries_status_check'
+      and conrelid = 'public.enquiries'::regclass
+  ) then
+    alter table public.enquiries
+      add constraint enquiries_status_check
+      check (status in ('new','read','assigned','resolved','archived'));
+  end if;
+end $$;
+
+create index if not exists enquiries_received_at
+  on public.enquiries (received_at desc);
+create index if not exists enquiries_status_received
+  on public.enquiries (status, received_at desc);
+create index if not exists enquiries_assigned_to
+  on public.enquiries (assigned_to) where assigned_to is not null;
+
+alter table public.enquiries enable row level security;
+
+drop policy if exists "enquiries: admins read" on public.enquiries;
+create policy "enquiries: admins read"
+  on public.enquiries for select to authenticated
+  using (private.is_admin());
+
+drop policy if exists "enquiries: admins update" on public.enquiries;
+create policy "enquiries: admins update"
+  on public.enquiries for update to authenticated
+  using (private.is_admin())
+  with check (private.is_admin());
+
+drop policy if exists "enquiries: admins delete" on public.enquiries;
+create policy "enquiries: admins delete"
+  on public.enquiries for delete to authenticated
+  using (private.is_admin());
+
+-- ---------- persistent admin login throttling ----------
+create table if not exists public.rate_limit_attempts (
+  key        text primary key,
+  count      integer not null check (count >= 0),
+  reset_at   timestamptz not null,
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists rate_limit_attempts_reset_at
+  on public.rate_limit_attempts (reset_at);
+
+alter table public.rate_limit_attempts enable row level security;
+-- No client policies: only the server-side service role uses this table.
+
+create or replace function public.consume_rate_limit(
+  p_key text,
+  p_max_attempts integer,
+  p_window interval
+)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_count integer;
+  v_reset_at timestamptz;
+begin
+  delete from public.rate_limit_attempts
+  where reset_at < now() - interval '1 day';
+
+  insert into public.rate_limit_attempts (key, count, reset_at)
+  values (p_key, 1, now() + p_window)
+  on conflict (key) do update
+    set count = case
+      when rate_limit_attempts.reset_at <= now() then 1
+      else rate_limit_attempts.count + 1
+    end,
+    reset_at = case
+      when rate_limit_attempts.reset_at <= now() then now() + p_window
+      else rate_limit_attempts.reset_at
+    end,
+    updated_at = now()
+  returning count, reset_at into v_count, v_reset_at;
+
+  if v_count > p_max_attempts then
+    return greatest(1, ceil(extract(epoch from (v_reset_at - now())))::integer);
+  end if;
+  return 0;
+end;
+$$;
+
+create or replace function public.clear_rate_limit(p_key text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.rate_limit_attempts where key = p_key;
+$$;
+
+revoke execute on function public.consume_rate_limit(text, integer, interval) from public, anon, authenticated;
+revoke execute on function public.clear_rate_limit(text) from public, anon, authenticated;
+grant execute on function public.consume_rate_limit(text, integer, interval) to service_role;
+grant execute on function public.clear_rate_limit(text) to service_role;
+
+-- ---------- member-facing content update policies ----------
+-- These complete the write policies for tables whose admin screens now support editing.
+drop policy if exists "announcements: admins update" on public.announcements;
+drop policy if exists "announcements: staff update" on public.announcements;
+create policy "announcements: staff update"
+  on public.announcements for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+drop policy if exists "announcements: admins delete" on public.announcements;
+drop policy if exists "announcements: staff delete" on public.announcements;
+create policy "announcements: staff delete"
+  on public.announcements for delete to authenticated
+  using (private.is_staff());
+
+drop policy if exists "sermons: admins update" on public.sermons;
+drop policy if exists "sermons: staff update" on public.sermons;
+create policy "sermons: staff update"
+  on public.sermons for update to authenticated
+  using (private.is_staff())
+  with check (private.is_staff());
+
+drop policy if exists "sermons: admins delete" on public.sermons;
+drop policy if exists "sermons: staff delete" on public.sermons;
+create policy "sermons: staff delete"
+  on public.sermons for delete to authenticated
+  using (private.is_staff());
+
+-- Ask PostgREST to pick up the new tables and RPCs immediately.
+notify pgrst, 'reload schema';

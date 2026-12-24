@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { saveEnquiry } from "@/lib/enquiries";
+import { consumeRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import { sendMail, smtpConfigured } from "@/lib/mail";
 import { site } from "@/lib/site";
 
@@ -23,6 +24,23 @@ export async function POST(req: Request) {
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+  }
+
+  const ip =
+    req.headers.get("x-vercel-forwarded-for")?.split(",").pop()?.trim() ||
+    req.headers.get("x-real-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() ||
+    "unknown";
+  const retryAfter = await consumeRateLimit(
+    rateLimitKey("contact-enquiry", ip, email.toLowerCase()),
+    5,
+    10 * 60 * 1000
+  );
+  if (retryAfter) {
+    return NextResponse.json(
+      { error: "Too many messages. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } }
+    );
   }
 
   const to = process.env.CONTACT_EMAIL || site.email;
@@ -49,7 +67,7 @@ export async function POST(req: Request) {
     }
   }
 
-  saveEnquiry({
+  const saved = await saveEnquiry({
     id: crypto.randomUUID(),
     name,
     email,
@@ -59,8 +77,9 @@ export async function POST(req: Request) {
     receivedAt: new Date().toISOString(),
     emailed,
   });
+  if (!saved) console.error("Enquiry could not be saved durably");
 
-  if (!emailed) {
+  if (!emailed && !saved) {
     return NextResponse.json(
       {
         error: smtpConfigured()

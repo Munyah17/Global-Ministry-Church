@@ -33,11 +33,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Donate page: online checkout (Stripe card; Paynow covers EcoCash/InnBucks/Omari/OneMoney/USSD) + `DirectTransfer` steps panel (defaults in `site.directTransfers`, extend via `payment_methods` rows); PoP destination = `site.proofOfPayment`
 - Header has a "Grow" dropdown fed by `site.navGrow` (Power Hour, Daily Devotion, Healing, Portal)
 - In-app mail: `/admin/mail` — send via SMTP (`nodemailer`), receive via IMAP (`imapflow` + `mailparser`); helpers in `src/lib/mail.ts`. cPanel mailbox credentials work for both protocols; sent copies are IMAP-appended to a Sent folder (best-effort)
-- Contact email: `/api/contact` via `sendMail()` (`src/lib/mail.ts`); submissions also saved to `content/enquiries.jsonl` (gitignored)
+- Contact email: `/api/contact` via `sendMail()` (`src/lib/mail.ts`); submissions are stored in the schema-v6 `enquiries` table when available, with legacy `content/enquiries.jsonl` fallback. Migrate legacy rows with `node scripts/migrate-enquiries.mjs`
 - Donations: `/api/donate/stripe` (REST checkout, `STRIPE_SECRET_KEY`), `/api/donate/paynow` (Paynow initiate-transaction + SHA512 hash)
-- Member portal: `/portal` (Supabase Auth email+password; guarded via `(authed)` route group + `src/proxy.ts`). Server actions in `src/app/portal/actions.ts`
+- Member portal: `/portal` (Supabase Auth email+password; guarded via `(authed)` route group + `src/proxy.ts`). Server actions in `src/app/portal/actions.ts`; forced first-login password changes use server-controlled `app_metadata.must_change_password` only. Migrate legacy user-metadata flags with `node scripts/migrate-password-flags.mjs`
 - Admin member tools: `/admin/members` (role assignment), `/admin/announcements`, `/admin/sermons`, `/admin/giving` — use `createServiceSupabase()` (service key, server-only)
-- Supabase clients: `src/lib/supabase.ts` (server/service) + `src/lib/supabase-browser.ts` (browser). Schema + RLS in `supabase/schema.sql`
+- Supabase clients: `src/lib/supabase.ts` (server/service) + `src/lib/supabase-browser.ts` (browser). Schema + RLS in `supabase/schema.sql`; schema v6 adds `admin_audit_log`, durable `enquiries`, public service-only rate-limit RPCs, and staff update/delete policies for announcements/sermons
 - Theme tokens (navy/gold/cream) + `.article-body` prose styles in `src/app/globals.css` (custom classes are inside `@layer components`)
 
 <!-- END:project-info -->

@@ -3,6 +3,19 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Refresh the Supabase auth session on every request (cookie rotation).
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/admin")) {
+    if (
+      request.nextUrl.pathname !== "/admin/login" &&
+      !request.cookies.get("gmc_admin")?.value
+    ) {
+      const login = request.nextUrl.clone();
+      login.pathname = "/admin/login";
+      login.search = "";
+      return NextResponse.redirect(login);
+    }
+    return NextResponse.next();
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
@@ -29,5 +42,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/portal/:path*"],
+  matcher: ["/portal/:path*", "/admin/:path*"],
 };

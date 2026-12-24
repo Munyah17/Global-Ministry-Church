@@ -4,17 +4,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Post } from "@/lib/posts";
+import { ConfirmActionButton } from "./confirm-action-button";
 import { formatDate } from "../post-card";
 import { EditIcon, EyeIcon, TrashIcon } from "../icons";
 
 export function PostTable({ posts, writable }: { posts: Post[]; writable: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState("");
 
-  async function remove(slug: string, title: string) {
-    if (!confirm(`Delete “${title}”? This cannot be undone.`)) return;
+  async function remove(slug: string) {
     setBusy(slug);
-    await fetch(`/api/admin/posts/${slug}`, { method: "DELETE" });
+    setError("");
+    const res = await fetch(`/api/admin/posts/${slug}`, { method: "DELETE" });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      setError(data?.error ?? "Could not delete the post.");
+    }
     setBusy(null);
     router.refresh();
   }
@@ -30,7 +36,13 @@ export function PostTable({ posts, writable }: { posts: Post[]; writable: boolea
   }
 
   return (
-    <div className="card overflow-x-auto">
+    <>
+      {error && (
+        <p className="mb-4 rounded-xl bg-red-50 px-4 py-2.5 text-sm font-medium text-red-700">
+          {error}
+        </p>
+      )}
+      <div className="card overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-sm">
         <thead>
           <tr className="border-b border-navy-100 bg-navy-50/60 text-xs uppercase tracking-wider text-navy-700">
@@ -79,21 +91,24 @@ export function PostTable({ posts, writable }: { posts: Post[]; writable: boolea
                   >
                     <EditIcon className="h-4.5 w-4.5" />
                   </Link>
-                  <button
-                    type="button"
-                    title="Delete"
+                  <ConfirmActionButton
+                    title="Delete post?"
+                    message={`Delete “${p.title}”? This cannot be undone.`}
+                    confirmLabel="Delete"
                     disabled={!writable || busy === p.slug}
-                    onClick={() => remove(p.slug, p.title)}
+                    buttonLabel={`Delete ${p.title}`}
+                    onConfirm={() => remove(p.slug)}
                     className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"
                   >
                     <TrashIcon className="h-4.5 w-4.5" />
-                  </button>
+                  </ConfirmActionButton>
                 </div>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-    </div>
+      </div>
+    </>
   );
 }

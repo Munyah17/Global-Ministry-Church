@@ -7,6 +7,7 @@ import {
   serviceConfigured,
   supabaseConfigured,
 } from "@/lib/supabase";
+import { consumeRateLimit, rateLimitKey, requestIp } from "@/lib/rate-limit";
 
 export type ApplyResult =
   | { ok: true; reference: string }
@@ -23,6 +24,12 @@ export type ApplicationStatus = {
 };
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+
+function tooMany(retryAfter: number) {
+  const minutes = Math.max(1, Math.ceil(retryAfter / 60));
+  return `Too many attempts. Please try again in about ${minutes} minute${minutes === 1 ? "" : "s"}.`;
+}
 
 function makeReference() {
   return `GSOM-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
@@ -36,6 +43,14 @@ export async function submitApplication(formData: FormData): Promise<ApplyResult
   const full_name = str(formData, "full_name");
   const email = str(formData, "email").toLowerCase();
   if (!full_name || !email) return { ok: false, error: "Name and email are required." };
+
+  const ip = await requestIp();
+  const retryAfter = await consumeRateLimit(
+    rateLimitKey("school-application", ip, email),
+    5,
+    60 * 60 * 1000
+  );
+  if (retryAfter) return { ok: false, error: tooMany(retryAfter) };
 
   const supabase = await createServerSupabase();
   const {
@@ -118,6 +133,14 @@ export async function lookupApplication(
   if (!serviceConfigured()) {
     return { ok: false, error: "Status lookup isn't configured yet — please contact the school office." };
   }
+
+  const ip = await requestIp();
+  const retryAfter = await consumeRateLimit(
+    rateLimitKey("school-status", ip, email),
+    8,
+    RATE_WINDOW_MS
+  );
+  if (retryAfter) return { ok: false, error: tooMany(retryAfter) };
 
   const sb = createServiceSupabase();
   const { data: app } = await sb

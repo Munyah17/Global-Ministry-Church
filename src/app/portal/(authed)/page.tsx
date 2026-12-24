@@ -1,28 +1,47 @@
+import { requirePortalUser } from "@/lib/portal-user";
 import Link from "next/link";
 import { formatDate } from "@/components/post-card";
-import { createServerSupabase } from "@/lib/supabase";
 
 export default async function PortalDashboard() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requirePortalUser();
 
-  const [{ data: announcements }, { data: pledges }] = await Promise.all([
+  const [{ data: profile }, { data: announcements }, { data: pledges }] = await Promise.all([
+    supabase.from("profiles").select("role, is_admin").eq("id", user.id).maybeSingle(),
     supabase.from("announcements").select("*").order("created_at", { ascending: false }).limit(10),
     supabase
       .from("pledges")
       .select("id, amount, status")
-      .eq("member_id", user!.id)
+      .eq("member_id", user.id)
       .eq("status", "open"),
   ]);
 
   const openPledges = (pledges ?? []).reduce((s, p) => s + Number(p.amount), 0);
+  const staffRole =
+    profile?.role === "super_admin" || profile?.role === "admin" || profile?.role === "editor"
+      ? profile.role
+      : profile?.is_admin
+        ? "admin"
+        : null;
 
   return (
     <div className="container-site py-10">
       <h1 className="font-display text-3xl font-bold text-navy-950">Dashboard</h1>
       <p className="mt-1 text-sm text-navy-700/75">Welcome to your member portal.</p>
+
+      {staffRole && (
+        <Link href="/portal/admin-access" className="card mt-8 block border border-gold-300 bg-gold-100/70 p-6 transition-shadow hover:shadow-md">
+          <p className="eyebrow">Staff access</p>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="font-display text-xl font-bold text-navy-950">Open the full admin dashboard</p>
+              <p className="mt-1 text-sm text-navy-700/80">
+                Your {staffRole.replace("_", " ")} access includes the complete administration area for your role.
+              </p>
+            </div>
+            <span className="btn-primary px-5 py-2.5 text-xs">Open administration</span>
+          </div>
+        </Link>
+      )}
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         <Link href="/portal/sermons" className="card p-6 transition-shadow hover:shadow-md">

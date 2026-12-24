@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { logAdminAction } from "@/lib/admin-service";
 import { isAdmin } from "@/lib/auth";
 import { getPosts, savePost, slugify, storageWritable } from "@/lib/posts";
 
@@ -42,5 +43,11 @@ export async function POST(req: Request) {
     content: String(body.content),
   });
 
+  await logAdminAction({
+    action: "create",
+    entity: "posts",
+    entityId: post.slug,
+    summary: post.title,
+  });
   return NextResponse.json({ post });
 }

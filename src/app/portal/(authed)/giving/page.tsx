@@ -1,23 +1,20 @@
+import { requirePortalUser } from "@/lib/portal-user";
 import { cancelPledge, makePledge } from "@/app/portal/actions";
 import { formatDate } from "@/components/post-card";
-import { createServerSupabase } from "@/lib/supabase";
 
 export default async function GivingPage() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requirePortalUser();
 
   const [{ data: giving }, { data: pledges }] = await Promise.all([
     supabase
       .from("giving")
       .select("*")
-      .eq("member_id", user!.id)
+      .eq("member_id", user.id)
       .order("given_at", { ascending: false }),
     supabase
       .from("pledges")
       .select("*")
-      .eq("member_id", user!.id)
+      .eq("member_id", user.id)
       .order("created_at", { ascending: false }),
   ]);
 

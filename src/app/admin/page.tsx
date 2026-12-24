@@ -316,15 +316,15 @@ async function Stats({ role }: { role: AdminRole }) {
     devotions,
     powerHours,
   ] = await Promise.all([
-    count("profiles"),
+    isAdmin ? count("profiles") : Promise.resolve("—"),
     count("events", ["event_date", today]),
     count("sermons"),
     count("media"),
     count("school_students"),
-    rows<Donation>("donations", "donor_name,amount,method,status,created_at"),
-    rows<Prayer>("prayer_requests", "name,status,created_at"),
-    rows<App>("school_applications", "full_name,reference,status,created_at"),
-    rows<Profile>("profiles", "full_name,created_at", 6),
+    isAdmin ? rows<Donation>("donations", "donor_name,amount,method,status,created_at") : Promise.resolve([] as Donation[]),
+    isAdmin ? rows<Prayer>("prayer_requests", "name,status,created_at") : Promise.resolve([] as Prayer[]),
+    isAdmin ? rows<App>("school_applications", "full_name,reference,status,created_at") : Promise.resolve([] as App[]),
+    isAdmin ? rows<Profile>("profiles", "full_name,created_at", 6) : Promise.resolve([] as Profile[]),
     rows<Ev>("events", "title,event_date,location", 3, "event_date", true, ["event_date", today]),
     rows<Dated>("devotions", "title,devotion_date", 1, "devotion_date"),
     rows<Dated>("power_hours", "title,session_date", 1, "session_date"),
@@ -335,7 +335,7 @@ async function Stats({ role }: { role: AdminRole }) {
   const pendingDonations = donations.filter((d) => d.status === "pending").length;
   const newPrayers = prayers.filter((p) => p.status === "new").length;
   const openApps = apps.filter((a) => ["submitted", "reviewing"].includes(a.status)).length;
-  const enquiries = getEnquiries();
+  const enquiries = isAdmin ? await getEnquiries() : [];
 
   // Donations by method (donut)
   const byMethod = new Map<string, number>();
@@ -360,9 +360,9 @@ async function Stats({ role }: { role: AdminRole }) {
   const notices = [
     isAdmin && newPrayers > 0 && { n: newPrayers, label: "new prayer request" + (newPrayers > 1 ? "s" : ""), href: "/admin/healing", icon: HeartIcon },
     isAdmin && pendingDonations > 0 && { n: pendingDonations, label: "transfer" + (pendingDonations > 1 ? "s" : "") + " awaiting verification", href: "/admin/donations", icon: CardIcon },
-    openApps > 0 && { n: openApps, label: "school application" + (openApps > 1 ? "s" : "") + " awaiting decision", href: "/admin/school/applications", icon: CapIcon },
+    isAdmin && openApps > 0 && { n: openApps, label: "school application" + (openApps > 1 ? "s" : "") + " awaiting decision", href: "/admin/school/applications", icon: CapIcon },
     isAdmin && enquiries.length > 0 && { n: enquiries.length, label: "contact enquir" + (enquiries.length > 1 ? "ies" : "y"), href: "/admin/enquiries", icon: InboxIcon },
-    !imapConfigured() && { n: 0, label: "in-app mail not configured — set SMTP_*/IMAP_* env vars", href: "/admin/mail", icon: MailIcon },
+    isAdmin && !imapConfigured() && { n: 0, label: "in-app mail not configured — set SMTP_*/IMAP_* env vars", href: "/admin/mail", icon: MailIcon },
   ].filter(Boolean) as { n: number; label: string; href: string; icon: Icon }[];
 
   // Recent activity feed (admin)
@@ -411,7 +411,7 @@ async function Stats({ role }: { role: AdminRole }) {
   const stats: { label: string; value: string; href: string; min: AdminRole; icon: Icon; tone?: "gold" }[] = [
     { label: "Members", value: members, href: "/admin/members", min: "admin" as AdminRole, icon: UsersIcon },
     { label: "Received", value: `$${receivedTotal.toFixed(0)}`, href: "/admin/donations", min: "admin" as AdminRole, icon: CardIcon, tone: "gold" as const },
-    { label: "Needs action", value: String(newPrayers + pendingDonations + openApps), href: "#notifications", min: "editor" as AdminRole, icon: BellIcon, tone: "gold" as const },
+    { label: "Needs action", value: String(newPrayers + pendingDonations + openApps), href: "#notifications", min: "admin" as AdminRole, icon: BellIcon, tone: "gold" as const },
     { label: "Upcoming events", value: eventsUpcoming, href: "/admin/events", min: "editor" as AdminRole, icon: CalendarIcon },
     { label: "Posts", value: String(posts), href: "/admin/posts", min: "editor" as AdminRole, icon: DocIcon },
     { label: "Sermons", value: sermons, href: "/admin/sermons", min: "editor" as AdminRole, icon: MicIcon },
@@ -435,6 +435,7 @@ async function Stats({ role }: { role: AdminRole }) {
     { href: "/admin/healing", label: "Healing", desc: "Prayer requests & points", min: "admin" as AdminRole, icon: HeartIcon },
     { href: "/admin/members", label: "Members", desc: "Accounts & roles", min: "admin" as AdminRole, icon: UsersIcon, stat: members },
     { href: "/admin/staff", label: "Staff", desc: "Staff logins & access", min: "super_admin" as AdminRole, icon: ShieldIcon },
+    { href: "/admin/audit", label: "Audit", desc: "Sensitive administration history", min: "super_admin" as AdminRole, icon: DocIcon },
     { href: "/admin/giving", label: "Giving", desc: "Member giving records", min: "admin" as AdminRole, icon: BankIcon },
     { href: "/admin/donations", label: "Donations", desc: "Gifts & checkouts", min: "admin" as AdminRole, icon: CardIcon, stat: `$${receivedTotal.toFixed(0)}` },
     { href: "/admin/payments", label: "Payments", desc: "Methods shown on /donate", min: "admin" as AdminRole, icon: MobileIcon },
@@ -635,10 +636,11 @@ async function Stats({ role }: { role: AdminRole }) {
   );
 }
 
-function LocalStats({ role }: { role: AdminRole }) {
+async function LocalStats({ role }: { role: AdminRole }) {
+  const enquiries = await getEnquiries();
   const cards: Card[] = [
     { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor" as AdminRole, icon: DocIcon, stat: String(getPosts(true).length) },
-    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin" as AdminRole, icon: InboxIcon, stat: String(getEnquiries().length) },
+    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin" as AdminRole, icon: InboxIcon, stat: String(enquiries.length) },
     { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" as AdminRole, icon: MailIcon },
   ];
   const visible = cards.filter((c) => (roleAtLeast(role, "admin") ? true : c.min === "editor"));

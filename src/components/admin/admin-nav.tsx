@@ -29,7 +29,7 @@ import {
   UsersIcon,
 } from "../icons";
 
-type NavChild = { href: string; label: string; noActive?: boolean };
+type NavChild = { href: string; label: string; noActive?: boolean; min?: AdminRole };
 type NavEntry = {
   label: string;
   min: AdminRole;
@@ -144,8 +144,8 @@ const links: NavEntry[] = [
     label: "School", min: "editor", icon: CapIcon,
     children: [
       { href: "/admin/school", label: "Overview" },
-      { href: "/admin/school/applications", label: "Applications" },
-      { href: "/admin/school/students", label: "Students" },
+      { href: "/admin/school/applications", label: "Applications", min: "admin" },
+      { href: "/admin/school/students", label: "Students", min: "admin" },
       { href: "/admin/school/intakes", label: "Intakes & updates" },
       { href: "/admin/school/programmes", label: "Programmes" },
       { href: "/admin/school/schedule", label: "Class schedule" },
@@ -180,6 +180,7 @@ const links: NavEntry[] = [
       { href: "/admin/staff?role=editor", label: "Editors" },
       { href: "/admin/staff?status=suspended", label: "Suspended" },
       { href: "/admin/staff#new", label: "Add staff" },
+      { href: "/admin/audit", label: "Audit log" },
     ],
   },
   {
@@ -257,12 +258,12 @@ export function AdminNav({ role = "admin" }: { role?: AdminRole }) {
   const activeChild = (e: NavEntry): NavChild | null => {
     if (!e.children) return null;
     for (const c of e.children) {
-      if (c.noActive || !c.href.includes("?")) continue;
+      if ((c.min && RANK[role] < RANK[c.min]) || c.noActive || !c.href.includes("?")) continue;
       if (pathname === pathOf(c.href) && matchesQuery(c.href)) return c;
     }
     let fallback: NavChild | null = null;
     for (const c of e.children) {
-      if (c.noActive) continue;
+      if ((c.min && RANK[role] < RANK[c.min]) || c.noActive) continue;
       const p = pathOf(c.href);
       const exact = pathname === p;
       if (!exact && !pathname.startsWith(p + "/")) continue;
@@ -341,7 +342,7 @@ export function AdminNav({ role = "admin" }: { role?: AdminRole }) {
             </button>
             {expanded && (
               <div className="mb-1 ml-[38px] border-l border-white/10">
-                {entry.children.map((c) => {
+                {entry.children.filter((c) => !c.min || RANK[role] >= RANK[c.min]).map((c) => {
                   const childActive = current === c;
                   return (
                     <Link

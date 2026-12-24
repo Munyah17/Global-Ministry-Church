@@ -1,8 +1,8 @@
+import { requirePortalUser } from "@/lib/portal-user";
 import Link from "next/link";
 import { formatDate } from "@/components/post-card";
 import { TuitionCancellationCleanup, TuitionPay } from "@/components/tuition-pay";
 import { cancelPendingTuitionPayment, submitAssignmentWork, withdrawSubmission } from "@/app/portal/(authed)/school/actions";
-import { createServerSupabase } from "@/lib/supabase";
 import { site } from "@/lib/site";
 
 function fmtDateTime(iso: string | null) {
@@ -45,17 +45,14 @@ export default async function PortalSchoolPage({
   const paymentStatus = status?.toLowerCase();
   const paymentSucceeded = paymentStatus === "success" || paymentStatus === "paid" || paymentStatus === "completed";
   const paymentCancelled = paymentStatus === "cancelled" || paymentStatus === "canceled" || paymentStatus === "failed";
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { supabase, user } = await requirePortalUser();
 
   const [{ data: student }, { data: applications }] = await Promise.all([
-    supabase.from("school_students").select("*").eq("user_id", user!.id).maybeSingle(),
+    supabase.from("school_students").select("*").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("school_applications")
       .select("id, reference, status, decision_note, created_at, programme_id, intake_id")
-      .eq("applicant_id", user!.id)
+      .eq("applicant_id", user.id)
       .order("created_at", { ascending: false }),
   ]);
 

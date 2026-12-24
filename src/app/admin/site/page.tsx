@@ -12,6 +12,7 @@ import {
 } from "@/app/admin/site-actions";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
+import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { adminRole } from "@/lib/auth";
 import { getSiteConfig } from "@/lib/site-config";
@@ -95,9 +96,15 @@ function SectionForm({
       {children}
       <div className="flex flex-wrap items-center gap-3 border-t border-navy-100 pt-4">
         <button type="submit" className="btn-primary">Save {title.toLowerCase()}</button>
-        <button type="submit" formAction={resetSiteSection} formNoValidate className="btn-outline">
+        <ConfirmActionButton
+          title={`Reset ${title.toLowerCase()}?`}
+          message="Reset this section to the built-in defaults? Your saved customisations for this section will be removed."
+          confirmLabel="Reset section"
+          className="btn-outline"
+          action={resetSiteSection}
+        >
           Reset to defaults
-        </button>
+        </ConfirmActionButton>
       </div>
     </form>
   );

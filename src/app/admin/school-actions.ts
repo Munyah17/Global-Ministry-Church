@@ -2,6 +2,7 @@
 
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { logAdminAction } from "@/lib/admin-service";
 import { adminRole, roleAtLeast, type AdminRole } from "@/lib/auth";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
@@ -33,10 +34,20 @@ type WriteResult = {
   error: { message: string; code?: string | null } | null;
 };
 
+async function auditWrite(label: string) {
+  const [verb, ...entityParts] = label.split(" ");
+  await logAdminAction({
+    action: verb,
+    entity: entityParts.join("_") || "school_record",
+    summary: label,
+  });
+}
+
 /** Await a PostgREST write and make failures visible instead of silent. */
 async function must(query: unknown, label: string) {
   const { error } = await (query as Promise<WriteResult>);
   if (error) throw new Error(`${label}: ${error.message}`);
+  await auditWrite(label);
 }
 
 function isMissingColumnError(error: { message: string; code?: string | null }) {
@@ -59,7 +70,10 @@ async function upsertRow(
   const write = (r: Record<string, unknown>) =>
     id ? sb.from(table).update(r).eq("id", id) : sb.from(table).insert(r);
   const { error } = await write(row);
-  if (!error) return;
+  if (!error) {
+    await auditWrite(label);
+    return;
+  }
   if (v5Keys.length > 0 && isMissingColumnError(error)) {
     const legacy = Object.fromEntries(
       Object.entries(row).filter(([k]) => !v5Keys.includes(k))

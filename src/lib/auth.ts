@@ -7,7 +7,7 @@ const DAY = 60 * 60 * 24;
 
 export type AdminRole = "editor" | "admin" | "super_admin";
 
-type AdminSession = { role: AdminRole; subject: string };
+export type AdminSession = { role: AdminRole; subject: string };
 
 const RANK: Record<AdminRole, number> = { editor: 1, admin: 2, super_admin: 3 };
 
@@ -37,7 +37,7 @@ function sign(payload: string, key: string) {
   return crypto.createHmac("sha256", key).update(payload).digest("hex");
 }
 
-function roleFromProfile(profile: { role?: string | null; is_admin?: boolean | null } | null): AdminRole | null {
+export function adminRoleFromProfile(profile: { role?: string | null; is_admin?: boolean | null } | null): AdminRole | null {
   return profile?.role === "super_admin"
     ? "super_admin"
     : profile?.role === "admin" || profile?.is_admin
@@ -86,12 +86,12 @@ export async function isAdmin(): Promise<boolean> {
   return (await adminRole()) !== null;
 }
 
-export async function adminRole(): Promise<AdminRole | null> {
+export async function adminSession(): Promise<AdminSession | null> {
   const store = await cookies();
   const session = verifyToken(store.get(COOKIE)?.value);
   if (!session) return null;
   if (session.subject.startsWith("passcode-")) {
-    return session.subject === passcodeSubject() ? session.role : null;
+    return session.subject === passcodeSubject() ? session : null;
   }
   if (!serviceConfigured()) return null;
 
@@ -104,10 +104,15 @@ export async function adminRole(): Promise<AdminRole | null> {
     const user = userResult.data.user;
     if (!user) return null;
     if (user.banned_until && new Date(user.banned_until).getTime() > Date.now()) return null;
-    return roleFromProfile(profileResult.data);
+    const role = adminRoleFromProfile(profileResult.data);
+    return role ? { ...session, role } : null;
   } catch {
     return null;
   }
+}
+
+export async function adminRole(): Promise<AdminRole | null> {
+  return (await adminSession())?.role ?? null;
 }
 
 export async function setAdminCookie(role: AdminRole = "admin", subject = passcodeSubject()) {
