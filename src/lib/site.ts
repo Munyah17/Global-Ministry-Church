@@ -119,7 +119,12 @@ export const site = {
       name: "Elder George Mbewe",
       photo: "/leaders/elder-george-mbewe.jpg",
     },
-    { role: "Secretary General", name: "WOG Laura Rwodzi", contact: "+263 77 959 6011" },
+    {
+      role: "Secretary General",
+      name: "WOG Laura Rwodzi",
+      contact: "+263 77 959 6011",
+      photo: "/leaders/wog-laura-rwodzi.jpg",
+    },
     { role: "Administrator", name: "Teacher Jabulani", contact: "+27 62 811 2051" },
     {
       role: "Moderator — Media & Communication",
