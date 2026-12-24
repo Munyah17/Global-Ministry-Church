@@ -111,12 +111,18 @@ export const site = {
       name: "Elder Perseverance Hadebe",
       photo: "/leaders/elder-perseverance-hadebe.jpg",
     },
+    {
+      role: "Council of Elders",
+      name: "Bishop Lewin & Overseer Tecla Takavarasha",
+      photo: "/leaders/bishop-lewin-overseer-tecla-takavarasha.jpg",
+    },
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
   peoplePhotos: {
     "Apostle Karen Chingwanangwana": "/leaders/apostle-karen-chingwanangwana.jpg",
     "Elder Phionah": "/leaders/elder-phionah.jpg",
     "Elder Perseverance Hadebe": "/leaders/elder-perseverance-hadebe.jpg",
+    "Bishop Lewin & Overseer Tecla Takavarasha": "/leaders/bishop-lewin-overseer-tecla-takavarasha.jpg",
     "Apostle Ococo": "/leaders/apostle-ococo.png",
     "Evangelist Esther Shonhiwa": "/leaders/evangelist-esther-shonhiwa.jpg",
     "Evangelist Winnie": "/leaders/evangelist-winnie.jpg",
