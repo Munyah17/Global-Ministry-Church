@@ -72,7 +72,7 @@ export async function deleteSermon(formData: FormData) {
 
 /** Set a member's portal role; keeps is_admin in sync for v1 compatibility.
  *  super_admin only — role assignment controls who can manage money, people and
- *  content, so it sits with the single super admin. The super_admin row itself is
+ *  content, so it sits with protected super admins. A super_admin row itself is
  *  never assignable or removable here — it's protected in the DB too. */
 export async function setMemberRole(formData: FormData) {
   const sb = await serviceOrFail("super_admin");

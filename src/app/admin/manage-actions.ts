@@ -10,6 +10,7 @@ import {
   type HeroSlide,
 } from "@/lib/hero-slides";
 import { sendMail, smtpConfigured } from "@/lib/mail";
+import { isManagedSiteSetting } from "@/lib/protected-settings";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 async function serviceOrFail(min: AdminRole = "admin") {
@@ -176,6 +177,9 @@ export async function upsertSetting(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const key = str(formData, "key");
   if (!key) return;
+  if (isManagedSiteSetting(key)) {
+    throw new Error("This setting has a dedicated validated editor and cannot be changed here");
+  }
   await sb.from("site_settings").upsert(
     {
       key,
@@ -192,6 +196,9 @@ export async function upsertSetting(formData: FormData) {
 export async function deleteSetting(formData: FormData) {
   const sb = await serviceOrFail("admin");
   const key = str(formData, "key");
+  if (isManagedSiteSetting(key)) {
+    throw new Error("This setting has a dedicated validated editor and cannot be deleted here");
+  }
   if (key) await sb.from("site_settings").delete().eq("key", key);
   revalidatePath("/admin/settings");
   revalidatePath("/donate");

@@ -5,6 +5,7 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
+import { isManagedSiteSetting } from "@/lib/protected-settings";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
 const inputCls =
@@ -23,7 +24,8 @@ export default async function AdminSettingsPage({
       <div className="container-site py-10">
         <h1 className="font-display text-3xl font-bold text-navy-950">Site settings</h1>
         <p className="mt-1 text-sm text-navy-700/75">
-          Key/value configuration for the site (livestream URL, notices, feature text…).
+          Key/value configuration for legacy miscellaneous settings. Website content, hero slides
+          and giving settings are managed in their dedicated validated sections instead.
         </p>
         {serviceConfigured() ? <Manager edit={edit ?? null} /> : <SupabaseNotice />}
       </div>
@@ -33,10 +35,12 @@ export default async function AdminSettingsPage({
 
 async function Manager({ edit }: { edit: string | null }) {
   const sb = createServiceSupabase();
-  const [{ data: rows }, { data: editing }] = await Promise.all([
+  const [{ data: rawRows }, { data: rawEditing }] = await Promise.all([
     sb.from("site_settings").select("*").order("key"),
     edit ? sb.from("site_settings").select("*").eq("key", edit).maybeSingle() : Promise.resolve({ data: null }),
   ]);
+  const rows = (rawRows ?? []).filter((s) => !isManagedSiteSetting(s.key));
+  const editing = rawEditing && !isManagedSiteSetting(rawEditing.key) ? rawEditing : null;
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
@@ -61,10 +65,10 @@ async function Manager({ edit }: { edit: string | null }) {
       </form>
 
       <div className="space-y-4">
-        {(rows ?? []).length === 0 && (
+        {rows.length === 0 && (
           <div className="card p-8 text-center text-sm text-navy-700/80">No settings stored yet.</div>
         )}
-        {(rows ?? []).map((s) => (
+        {rows.map((s) => (
           <div key={s.key} className="card flex items-start justify-between gap-4 p-5">
             <div className="min-w-0">
               <p className="font-mono text-sm font-semibold text-navy-950">{s.key}</p>

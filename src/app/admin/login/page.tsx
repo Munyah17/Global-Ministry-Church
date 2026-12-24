@@ -83,11 +83,11 @@ export default function AdminLoginPage() {
             <>
               <input
                 name="email"
-                type="email"
+                type="text"
                 required
                 autoFocus
-                autoComplete="email"
-                placeholder="Email address"
+                autoComplete="username"
+                placeholder="Email or username"
                 className={inputCls}
               />
               <input

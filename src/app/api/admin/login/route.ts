@@ -9,6 +9,59 @@ import {
   supabaseConfigured,
 } from "@/lib/supabase";
 
+type AttemptBucket = { count: number; resetAt: number };
+
+const ATTEMPT_WINDOW_MS = 10 * 60 * 1000;
+const PASSCODE_MAX_ATTEMPTS = 8;
+const ACCOUNT_MAX_ATTEMPTS = 12;
+const GLOBAL_IP_MAX_ATTEMPTS = 30;
+const MAX_ATTEMPT_KEYS = 5000;
+const loginAttempts = new Map<string, AttemptBucket>();
+
+function clientIp(req: Request) {
+  const vercelIp = req.headers.get("x-vercel-forwarded-for")?.split(",").pop()?.trim();
+  if (vercelIp) return vercelIp;
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  return req.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
+}
+
+function loginKey(req: Request, kind: string, identifier = "") {
+  return crypto
+    .createHash("sha256")
+    .update(`${kind}:${clientIp(req)}:${identifier.toLowerCase()}`)
+    .digest("hex");
+}
+
+function consumeLoginAttempt(key: string, maxAttempts: number) {
+  const now = Date.now();
+  for (const [attemptKey, bucket] of loginAttempts) {
+    if (bucket.resetAt <= now) loginAttempts.delete(attemptKey);
+  }
+  if (loginAttempts.size >= MAX_ATTEMPT_KEYS) {
+    const oldest = loginAttempts.keys().next().value;
+    if (oldest) loginAttempts.delete(oldest);
+  }
+
+  const bucket = loginAttempts.get(key);
+  if (!bucket) {
+    loginAttempts.set(key, { count: 1, resetAt: now + ATTEMPT_WINDOW_MS });
+    return 0;
+  }
+  if (bucket.count >= maxAttempts) {
+    return Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+  }
+  bucket.count += 1;
+  return 0;
+}
+
+function tooManyAttempts(retryAfter: number) {
+  return NextResponse.json(
+    { error: "Too many sign-in attempts. Please try again later." },
+    { status: 429, headers: { "Retry-After": String(retryAfter) } }
+  );
+}
+
 export async function POST(req: Request) {
   let body: { passcode?: string; email?: string; password?: string };
   try {
@@ -17,8 +70,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
-  if (body.passcode !== undefined) return passcodeLogin(body.passcode);
-  if (body.email || body.password) return accountLogin(body.email ?? "", body.password ?? "");
+  const ipRetryAfter = consumeLoginAttempt(loginKey(req, "ip"), GLOBAL_IP_MAX_ATTEMPTS);
+  if (ipRetryAfter) return tooManyAttempts(ipRetryAfter);
+
+  if (body.passcode !== undefined) {
+    return passcodeLogin(body.passcode, loginKey(req, "passcode"));
+  }
+  if (body.email || body.password) {
+    return accountLogin(
+      body.email ?? "",
+      body.password ?? "",
+      loginKey(req, "account", body.email ?? "")
+    );
+  }
   return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 }
 
@@ -26,18 +90,31 @@ export async function POST(req: Request) {
  *  super_admin sessions are only issued to the protected super_admin portal account
  *  via email/password sign-in below, so passcode holders cannot manage staff,
  *  leadership profiles or role assignments. */
-async function passcodeLogin(given: string) {
+async function passcodeLogin(given: string, key: string) {
+  const retryAfter = consumeLoginAttempt(key, PASSCODE_MAX_ATTEMPTS);
+  if (retryAfter) return tooManyAttempts(retryAfter);
+
   const expected = adminPasscode();
+  if (!expected) {
+    return NextResponse.json(
+      { error: "Admin passcode sign-in isn't configured." },
+      { status: 503 }
+    );
+  }
   const a = Buffer.from(given);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return NextResponse.json({ error: "Incorrect passcode." }, { status: 401 });
   }
+  loginAttempts.delete(key);
   await setAdminCookie("admin");
   return NextResponse.json({ ok: true, role: "admin" });
 }
 
-async function accountLogin(identifier: string, password: string) {
+async function accountLogin(identifier: string, password: string, key: string) {
+  const retryAfter = consumeLoginAttempt(key, ACCOUNT_MAX_ATTEMPTS);
+  if (retryAfter) return tooManyAttempts(retryAfter);
+
   if (!supabaseConfigured() || !serviceConfigured()) {
     return NextResponse.json(
       { error: "Account sign-in isn't configured. Use the admin passcode." },
@@ -97,6 +174,7 @@ async function accountLogin(identifier: string, password: string) {
     );
   }
 
-  await setAdminCookie(role);
+  loginAttempts.delete(key);
+  await setAdminCookie(role, data.user.id);
   return NextResponse.json({ ok: true, role });
 }
