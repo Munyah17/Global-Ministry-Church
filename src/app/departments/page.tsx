@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 function Portrait({
   name,
   photo,
-  size = "h-20 w-20",
+  size = "size-40",
 }: {
   name: string;
   photo?: string | null;
@@ -22,7 +22,7 @@ function Portrait({
   if (!src) {
     return (
       <span
-        className={`inline-flex ${size} items-center justify-center rounded-full bg-navy-950 font-display text-lg font-bold text-gold-400`}
+        className={`inline-flex ${size} items-center justify-center rounded-full bg-navy-950 font-display text-2xl font-bold text-gold-400`}
       >
         {name
           .split(" ")
@@ -83,22 +83,22 @@ export default function DepartmentsPage() {
         <h2 className="font-display text-center text-2xl font-bold text-navy-950 sm:text-3xl">
           Ministry leadership
         </h2>
-        <div className="mx-auto mt-10 grid max-w-4xl gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto mt-10 grid max-w-4xl gap-6 sm:grid-cols-2 lg:w-[calc(75vw_+_3rem)] lg:max-w-none lg:grid-cols-3">
           {site.leadership.map((l) => (
-            <div key={l.name} className="card p-6 text-center">
+            <div key={l.name} className="card p-7 text-center sm:p-8">
               <div className="flex justify-center">
                 <Portrait name={l.name} photo={"photo" in l ? l.photo : null} />
               </div>
-              <p className="mt-4 text-[0.65rem] font-bold uppercase tracking-[0.22em] text-gold-600">
+              <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-gold-600 sm:text-sm">
                 {l.role}
               </p>
-              <p className="font-display mt-2 text-lg font-bold text-navy-950">{l.name}</p>
+              <p className="font-display mt-2 text-xl font-bold text-navy-950 sm:text-2xl">{l.name}</p>
               {l.contact && (
-                <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-medium text-navy-700/75">
+                <p className="mt-2 flex items-center justify-center gap-1.5 text-sm font-medium text-navy-700/75">
                   {l.contact.includes("@") ? (
-                    <MailIcon className="h-3.5 w-3.5 text-gold-600" />
+                    <MailIcon className="h-4 w-4 text-gold-600" />
                   ) : (
-                    <PhoneIcon className="h-3.5 w-3.5 text-gold-600" />
+                    <PhoneIcon className="h-4 w-4 text-gold-600" />
                   )}
                   {l.contact}
                 </p>
