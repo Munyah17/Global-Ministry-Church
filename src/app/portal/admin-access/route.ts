@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminRoleFromProfile, setAdminCookie } from "@/lib/auth";
+import { adminRoleFromProfile, profileAccess, setAdminCookie } from "@/lib/auth";
 import { mustChangePassword } from "@/lib/password-change";
 import { createServerSupabase, createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 
@@ -24,12 +24,10 @@ export async function GET(request: Request) {
   }
   if (!serviceConfigured()) return portalRedirect("/portal");
 
-  const { data: profile } = await createServiceSupabase()
-    .from("profiles")
-    .select("role, is_admin")
-    .eq("id", user.id)
-    .maybeSingle();
-  const role = adminRoleFromProfile(profile);
+  const profile = await profileAccess(createServiceSupabase(), user.id);
+  const inactive = (profile?.account_status ?? "active") !== "active"
+    || (profile?.access_expires_at && new Date(profile.access_expires_at).getTime() <= Date.now());
+  const role = inactive ? null : adminRoleFromProfile(profile);
   if (!role) return portalRedirect("/portal");
 
   await setAdminCookie(role, user.id);

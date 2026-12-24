@@ -1,6 +1,8 @@
 import { requirePortalUser } from "@/lib/portal-user";
 import Link from "next/link";
 import { formatDate } from "@/components/post-card";
+import { adminRoleFromProfile } from "@/lib/auth";
+import { ROLE_LABELS } from "@/lib/rbac";
 
 export default async function PortalDashboard() {
   const { supabase, user } = await requirePortalUser();
@@ -16,12 +18,7 @@ export default async function PortalDashboard() {
   ]);
 
   const openPledges = (pledges ?? []).reduce((s, p) => s + Number(p.amount), 0);
-  const staffRole =
-    profile?.role === "super_admin" || profile?.role === "admin" || profile?.role === "editor"
-      ? profile.role
-      : profile?.is_admin
-        ? "admin"
-        : null;
+  const staffRole = adminRoleFromProfile(profile);
 
   return (
     <div className="container-site py-10">
@@ -35,7 +32,7 @@ export default async function PortalDashboard() {
             <div>
               <p className="font-display text-xl font-bold text-navy-950">Open the full admin dashboard</p>
               <p className="mt-1 text-sm text-navy-700/80">
-                Your {staffRole.replace("_", " ")} access includes the complete administration area for your role.
+                Your {ROLE_LABELS[staffRole]} access includes the administration areas assigned to your role.
               </p>
             </div>
             <span className="btn-primary px-5 py-2.5 text-xs">Open administration</span>

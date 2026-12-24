@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase-browser";
+import { roleBasePermissions, type Permission, type UserRole } from "@/lib/rbac";
 import { CloseIcon, MenuIcon } from "./icons";
 
 const links = [
@@ -14,27 +15,23 @@ const links = [
   { href: "/portal/profile", label: "Profile" },
 ];
 
-export type PortalRole = "member" | "editor" | "admin" | "super_admin";
-
-type StaffRole = Exclude<PortalRole, "member">;
-
-const ROLE_RANK: Record<PortalRole, number> = { member: 0, editor: 1, admin: 2, super_admin: 3 };
+export type PortalRole = UserRole;
 
 const adminAccess = (href: string) => `/portal/admin-access?next=${encodeURIComponent(href)}`;
 
-const adminLinks: { href: string; label: string; min: StaffRole }[] = [
-  { href: "/admin", label: "Admin dashboard", min: "editor" },
-  { href: "/admin/posts", label: "Content management", min: "editor" },
-  { href: "/admin/school", label: "School admin", min: "editor" },
-  { href: "/admin/site", label: "Website builder", min: "admin" },
-  { href: "/admin/enquiries", label: "Enquiries", min: "admin" },
-  { href: "/admin/mail", label: "Mail", min: "admin" },
-  { href: "/admin/settings", label: "Settings", min: "admin" },
-  { href: "/admin/staff", label: "Staff management", min: "super_admin" },
-  { href: "/admin/audit", label: "Audit log", min: "super_admin" },
+const adminLinks: { href: string; label: string; permission: Permission }[] = [
+  { href: "/admin", label: "Admin dashboard", permission: "system.dashboard.view" },
+  { href: "/admin/posts", label: "Content management", permission: "posts.view" },
+  { href: "/admin/school", label: "School admin", permission: "school.view" },
+  { href: "/admin/site", label: "Website builder", permission: "site.view" },
+  { href: "/admin/enquiries", label: "Enquiries", permission: "enquiries.view" },
+  { href: "/admin/mail", label: "Mail", permission: "mail.view" },
+  { href: "/admin/settings", label: "Settings", permission: "site.view" },
+  { href: "/admin/users", label: "User management", permission: "users.view" },
+  { href: "/admin/audit", label: "Audit log", permission: "users.audit.view" },
 ];
 
-export function PortalNav({ name, role = "member" }: { name: string; role?: PortalRole }) {
+export function PortalNav({ name, role = "member", permissions }: { name: string; role?: PortalRole; permissions?: Permission[] }) {
   const pathname = usePathname();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -56,7 +53,8 @@ export function PortalNav({ name, role = "member" }: { name: string; role?: Port
     </div>
   );
 
-  const visibleAdminLinks = adminLinks.filter((l) => ROLE_RANK[role] >= ROLE_RANK[l.min]);
+  const granted = new Set(permissions ?? roleBasePermissions(role));
+  const visibleAdminLinks = adminLinks.filter((l) => role === "super_admin" || granted.has(l.permission));
 
   const navLinks = (onNavigate?: () => void) => {
     const renderLink = (l: { href: string; label: string }, key: string, href = l.href) => (

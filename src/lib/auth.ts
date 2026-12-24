@@ -108,7 +108,7 @@ type ProfileAccessRow = {
 
 type ServiceClient = ReturnType<typeof createServiceSupabase>;
 
-async function profileAccess(sb: ServiceClient, userId: string): Promise<ProfileAccessRow | null> {
+export async function profileAccess(sb: ServiceClient, userId: string): Promise<ProfileAccessRow | null> {
   const full = await sb
     .from("profiles")
     .select("role, is_admin, account_status, access_expires_at")
@@ -125,7 +125,7 @@ async function profileAccess(sb: ServiceClient, userId: string): Promise<Profile
   return fallback.error ? null : (fallback.data as ProfileAccessRow | null);
 }
 
-async function permissionsForUser(sb: ServiceClient, role: AdminRole, userId: string): Promise<Permission[]> {
+export async function permissionsForUser(sb: ServiceClient, role: AdminRole, userId: string): Promise<Permission[]> {
   const [roleRows, overrideRows] = await Promise.all([
     sb.from("access_role_permissions").select("permission").eq("role", role),
     sb.from("user_permission_overrides").select("permission, effect, expires_at").eq("user_id", userId),

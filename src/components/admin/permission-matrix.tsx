@@ -34,23 +34,31 @@ export function PermissionMatrix({ groups, inherited, initialGrants, initialRevo
 
   function toggle(permission: string, effect: "grant" | "revoke") {
     if (disabled) return;
-    const nextGrants = new Set(grants);
-    const nextRevokes = new Set(revokes);
     if (effect === "grant") {
-      if (nextGrants.has(permission)) nextGrants.delete(permission);
-      else {
-        nextGrants.add(permission);
-        nextRevokes.delete(permission);
-      }
+      setGrants((current) => {
+        const next = new Set(current);
+        if (next.has(permission)) next.delete(permission);
+        else next.add(permission);
+        return next;
+      });
+      setRevokes((current) => {
+        const next = new Set(current);
+        next.delete(permission);
+        return next;
+      });
     } else {
-      if (nextRevokes.has(permission)) nextRevokes.delete(permission);
-      else {
-        nextRevokes.add(permission);
-        nextGrants.delete(permission);
-      }
+      setRevokes((current) => {
+        const next = new Set(current);
+        if (next.has(permission)) next.delete(permission);
+        else next.add(permission);
+        return next;
+      });
+      setGrants((current) => {
+        const next = new Set(current);
+        next.delete(permission);
+        return next;
+      });
     }
-    setGrants(nextGrants);
-    setRevokes(nextRevokes);
   }
 
   const effectiveCount = inheritedSet.size + [...grants].filter((p) => !inheritedSet.has(p)).length - revokes.size;

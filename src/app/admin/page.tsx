@@ -2,12 +2,13 @@ import Link from "next/link";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { SupabaseNotice } from "@/components/admin/supabase-notice";
-import { adminRole, roleAtLeast } from "@/lib/auth";
+import { adminRole, adminSession } from "@/lib/auth";
 import { getEnquiries } from "@/lib/enquiries";
 import { imapConfigured, smtpConfigured } from "@/lib/mail";
 import { getPosts } from "@/lib/posts";
 import { createServiceSupabase, serviceConfigured } from "@/lib/supabase";
 import type { AdminRole } from "@/lib/auth";
+import { ROLE_LABELS, roleBasePermissions, type Permission } from "@/lib/rbac";
 import {
   BankIcon,
   BellIcon,
@@ -37,18 +38,20 @@ type Card = {
   href: string;
   label: string;
   desc: string;
-  min: AdminRole;
+  permission: Permission;
   icon: Icon;
   stat?: string;
 };
 
 export default async function AdminDashboard() {
   const role = (await adminRole()) ?? "editor";
+  const session = await adminSession();
+  const permissions = session?.permissions ?? roleBasePermissions(role);
   return (
     <AdminGuard permission="system.dashboard.view">
       <AdminNav role={role} />
       <div className="container-site py-8 sm:py-10">
-        {serviceConfigured() ? <Stats role={role} /> : <LocalStats role={role} />}
+        {serviceConfigured() ? <Stats role={role} permissions={permissions} /> : <LocalStats role={role} permissions={permissions} />}
       </div>
     </AdminGuard>
   );
@@ -237,7 +240,7 @@ function BarChart({ data }: { data: { label: string; value: number }[] }) {
 
 /* ---------- dashboard ---------- */
 
-function Hero({ role }: { role: AdminRole }) {
+function Hero({ role, permissions }: { role: AdminRole; permissions: Permission[] }) {
   const h = new Date().getHours();
   const greeting = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   const date = new Date().toLocaleDateString("en-GB", {
@@ -246,13 +249,13 @@ function Hero({ role }: { role: AdminRole }) {
     month: "long",
     year: "numeric",
   });
-  const isAdmin = roleAtLeast(role, "admin");
-  const actions: { href: string; label: string; icon: Icon }[] = [
-    { href: "/admin/posts/new", label: "New post", icon: DocIcon },
-    { href: "/admin/events#new", label: "New event", icon: CalendarIcon },
-    { href: "/admin/devotions#new", label: "New devotion", icon: BibleIcon },
-    ...(isAdmin ? [{ href: "/admin/mail#compose", label: "Compose mail", icon: MailIcon }] : []),
-  ];
+  const can = (permission: Permission) => role === "super_admin" || permissions.includes(permission);
+  const actions: { href: string; label: string; icon: Icon; permission: Permission }[] = [
+    { href: "/admin/posts/new", label: "New post", icon: DocIcon, permission: "posts.create" as Permission },
+    { href: "/admin/events#new", label: "New event", icon: CalendarIcon, permission: "events.create" as Permission },
+    { href: "/admin/devotions#new", label: "New devotion", icon: BibleIcon, permission: "devotions.manage" as Permission },
+    { href: "/admin/mail#compose", label: "Compose mail", icon: MailIcon, permission: "mail.send" as Permission },
+  ].filter((action) => can(action.permission));
   return (
     <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-600 via-navy-800 to-navy-950 p-7 text-white sm:p-9">
       <div aria-hidden className="absolute -right-20 -top-28 h-80 w-80 rounded-full bg-gold-500/25 blur-3xl" />
@@ -263,7 +266,7 @@ function Hero({ role }: { role: AdminRole }) {
         <h1 className="font-display mt-2 text-2xl font-bold sm:text-3xl">
           {greeting},{" "}
           <span className="bg-gradient-to-r from-gold-300 to-gold-500 bg-clip-text text-transparent">
-            {role === "super_admin" ? "Super Admin" : role === "admin" ? "Admin" : "Editor"}
+            {ROLE_LABELS[role]}
           </span>
         </h1>
         <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/70">
@@ -290,8 +293,9 @@ function Hero({ role }: { role: AdminRole }) {
   );
 }
 
-async function Stats({ role }: { role: AdminRole }) {
-  const isAdmin = roleAtLeast(role, "admin");
+async function Stats({ role, permissions }: { role: AdminRole; permissions: Permission[] }) {
+  const can = (permission: Permission) => role === "super_admin" || permissions.includes(permission);
+  const canSeeDonations = can("donations.view");
   const today = new Date().toISOString().slice(0, 10);
   const posts = getPosts(true).length;
 
@@ -316,18 +320,18 @@ async function Stats({ role }: { role: AdminRole }) {
     devotions,
     powerHours,
   ] = await Promise.all([
-    isAdmin ? count("profiles") : Promise.resolve("—"),
-    count("events", ["event_date", today]),
-    count("sermons"),
-    count("media"),
-    count("school_students"),
-    isAdmin ? rows<Donation>("donations", "donor_name,amount,method,status,created_at") : Promise.resolve([] as Donation[]),
-    isAdmin ? rows<Prayer>("prayer_requests", "name,status,created_at") : Promise.resolve([] as Prayer[]),
-    isAdmin ? rows<App>("school_applications", "full_name,reference,status,created_at") : Promise.resolve([] as App[]),
-    isAdmin ? rows<Profile>("profiles", "full_name,created_at", 6) : Promise.resolve([] as Profile[]),
-    rows<Ev>("events", "title,event_date,location", 3, "event_date", true, ["event_date", today]),
-    rows<Dated>("devotions", "title,devotion_date", 1, "devotion_date"),
-    rows<Dated>("power_hours", "title,session_date", 1, "session_date"),
+    can("members.view") ? count("profiles") : Promise.resolve("—"),
+    can("events.view") ? count("events", ["event_date", today]) : Promise.resolve("—"),
+    can("sermons.view") ? count("sermons") : Promise.resolve("—"),
+    can("media.view") ? count("media") : Promise.resolve("—"),
+    can("school.students.view") ? count("school_students") : Promise.resolve("—"),
+    canSeeDonations ? rows<Donation>("donations", "donor_name,amount,method,status,created_at") : Promise.resolve([] as Donation[]),
+    can("healing.view") ? rows<Prayer>("prayer_requests", "name,status,created_at") : Promise.resolve([] as Prayer[]),
+    can("school.applications.view") ? rows<App>("school_applications", "full_name,reference,status,created_at") : Promise.resolve([] as App[]),
+    can("members.view") ? rows<Profile>("profiles", "full_name,created_at", 6) : Promise.resolve([] as Profile[]),
+    can("events.view") ? rows<Ev>("events", "title,event_date,location", 3, "event_date", true, ["event_date", today]) : Promise.resolve([] as Ev[]),
+    can("devotions.view") ? rows<Dated>("devotions", "title,devotion_date", 1, "devotion_date") : Promise.resolve([] as Dated[]),
+    can("power_hours.view") ? rows<Dated>("power_hours", "title,session_date", 1, "session_date") : Promise.resolve([] as Dated[]),
   ]);
 
   const received = donations.filter((d) => d.status === "received");
@@ -335,7 +339,7 @@ async function Stats({ role }: { role: AdminRole }) {
   const pendingDonations = donations.filter((d) => d.status === "pending").length;
   const newPrayers = prayers.filter((p) => p.status === "new").length;
   const openApps = apps.filter((a) => ["submitted", "reviewing"].includes(a.status)).length;
-  const enquiries = isAdmin ? await getEnquiries() : [];
+  const enquiries = can("enquiries.view") ? await getEnquiries() : [];
 
   // Donations by method (donut)
   const byMethod = new Map<string, number>();
@@ -358,11 +362,11 @@ async function Stats({ role }: { role: AdminRole }) {
 
   // Notifications — items needing action
   const notices = [
-    isAdmin && newPrayers > 0 && { n: newPrayers, label: "new prayer request" + (newPrayers > 1 ? "s" : ""), href: "/admin/healing", icon: HeartIcon },
-    isAdmin && pendingDonations > 0 && { n: pendingDonations, label: "transfer" + (pendingDonations > 1 ? "s" : "") + " awaiting verification", href: "/admin/donations", icon: CardIcon },
-    isAdmin && openApps > 0 && { n: openApps, label: "school application" + (openApps > 1 ? "s" : "") + " awaiting decision", href: "/admin/school/applications", icon: CapIcon },
-    isAdmin && enquiries.length > 0 && { n: enquiries.length, label: "contact enquir" + (enquiries.length > 1 ? "ies" : "y"), href: "/admin/enquiries", icon: InboxIcon },
-    isAdmin && !imapConfigured() && { n: 0, label: "in-app mail not configured — set SMTP_*/IMAP_* env vars", href: "/admin/mail", icon: MailIcon },
+    can("healing.view") && newPrayers > 0 && { n: newPrayers, label: "new prayer request" + (newPrayers > 1 ? "s" : ""), href: "/admin/healing", icon: HeartIcon },
+    canSeeDonations && pendingDonations > 0 && { n: pendingDonations, label: "transfer" + (pendingDonations > 1 ? "s" : "") + " awaiting verification", href: "/admin/donations", icon: CardIcon },
+    can("school.applications.view") && openApps > 0 && { n: openApps, label: "school application" + (openApps > 1 ? "s" : "") + " awaiting decision", href: "/admin/school/applications", icon: CapIcon },
+    can("enquiries.view") && enquiries.length > 0 && { n: enquiries.length, label: "contact enquir" + (enquiries.length > 1 ? "ies" : "y"), href: "/admin/enquiries", icon: InboxIcon },
+    can("mail.view") && !imapConfigured() && { n: 0, label: "in-app mail not configured — set SMTP_*/IMAP_* env vars", href: "/admin/mail", icon: MailIcon },
   ].filter(Boolean) as { n: number; label: string; href: string; icon: Icon }[];
 
   // Recent activity feed (admin)
@@ -408,48 +412,49 @@ async function Stats({ role }: { role: AdminRole }) {
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
     .slice(0, 8);
 
-  const stats: { label: string; value: string; href: string; min: AdminRole; icon: Icon; tone?: "gold" }[] = [
-    { label: "Members", value: members, href: "/admin/members", min: "admin" as AdminRole, icon: UsersIcon },
-    { label: "Received", value: `$${receivedTotal.toFixed(0)}`, href: "/admin/donations", min: "admin" as AdminRole, icon: CardIcon, tone: "gold" as const },
-    { label: "Needs action", value: String(newPrayers + pendingDonations + openApps), href: "#notifications", min: "admin" as AdminRole, icon: BellIcon, tone: "gold" as const },
-    { label: "Upcoming events", value: eventsUpcoming, href: "/admin/events", min: "editor" as AdminRole, icon: CalendarIcon },
-    { label: "Posts", value: String(posts), href: "/admin/posts", min: "editor" as AdminRole, icon: DocIcon },
-    { label: "Sermons", value: sermons, href: "/admin/sermons", min: "editor" as AdminRole, icon: MicIcon },
-    { label: "Media", value: mediaCount, href: "/admin/media", min: "editor" as AdminRole, icon: ImageIcon },
-    { label: "Students", value: schoolStudents, href: "/admin/school", min: "editor" as AdminRole, icon: CapIcon },
-  ].filter((s) => roleAtLeast(role, s.min));
+  const stats: { label: string; value: string; href: string; permission: Permission; icon: Icon; tone?: "gold" }[] = [
+    { label: "Members", value: members, href: "/admin/members", permission: "members.view" as Permission, icon: UsersIcon },
+    { label: "Received", value: `$${receivedTotal.toFixed(0)}`, href: "/admin/donations", permission: "donations.view" as Permission, icon: CardIcon, tone: "gold" as const },
+    { label: "Needs action", value: String(newPrayers + pendingDonations + openApps), href: "#notifications", permission: "system.dashboard.view" as Permission, icon: BellIcon, tone: "gold" as const },
+    { label: "Upcoming events", value: eventsUpcoming, href: "/admin/events", permission: "events.view" as Permission, icon: CalendarIcon },
+    { label: "Posts", value: String(posts), href: "/admin/posts", permission: "posts.view" as Permission, icon: DocIcon },
+    { label: "Sermons", value: sermons, href: "/admin/sermons", permission: "sermons.view" as Permission, icon: MicIcon },
+    { label: "Media", value: mediaCount, href: "/admin/media", permission: "media.view" as Permission, icon: ImageIcon },
+    { label: "Students", value: schoolStudents, href: "/admin/school", permission: "school.students.view" as Permission, icon: CapIcon },
+  ].filter((s) => can(s.permission));
 
   const cards: Card[] = [
-    { href: "/admin/hero", label: "Hero", desc: "Homepage banner slider", min: "editor" as AdminRole, icon: ImageIcon },
-    { href: "/admin/site", label: "Website", desc: "Identity, theme, navigation & pages", min: "admin" as AdminRole, icon: GearIcon },
-    { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor" as AdminRole, icon: DocIcon, stat: String(posts) },
-    { href: "/admin/events", label: "Events", desc: "Upcoming & dated events", min: "editor" as AdminRole, icon: CalendarIcon, stat: eventsUpcoming },
-    { href: "/admin/programmes", label: "Programmes", desc: "Recurring services & schedule", min: "editor" as AdminRole, icon: ClockIcon },
-    { href: "/admin/media", label: "Media", desc: "Images & videos", min: "editor" as AdminRole, icon: ImageIcon, stat: mediaCount },
-    { href: "/admin/sermons", label: "Sermons", desc: "Teachings in the portal", min: "editor" as AdminRole, icon: MicIcon, stat: sermons },
-    { href: "/admin/announcements", label: "Notices", desc: "Member announcements", min: "editor" as AdminRole, icon: BellIcon },
-    { href: "/admin/leaders", label: "Leaders", desc: "Leadership profiles", min: "super_admin" as AdminRole, icon: StarIcon },
-    { href: "/admin/devotions", label: "Devotions", desc: "Daily devotion posts", min: "editor" as AdminRole, icon: BibleIcon },
-    { href: "/admin/power-hours", label: "Power Hour", desc: "Monday sessions & media", min: "editor" as AdminRole, icon: BoltIcon },
-    { href: "/admin/school", label: "School", desc: "GSOM — applications & students", min: "editor" as AdminRole, icon: CapIcon },
-    { href: "/admin/healing", label: "Healing", desc: "Prayer requests & points", min: "admin" as AdminRole, icon: HeartIcon },
-    { href: "/admin/members", label: "Members", desc: "Accounts & roles", min: "admin" as AdminRole, icon: UsersIcon, stat: members },
-    { href: "/admin/users", label: "Users", desc: "Accounts, roles & access control", min: "super_admin" as AdminRole, icon: ShieldIcon },
-    { href: "/admin/audit", label: "Audit", desc: "Sensitive administration history", min: "super_admin" as AdminRole, icon: DocIcon },
-    { href: "/admin/giving", label: "Giving", desc: "Member giving records", min: "admin" as AdminRole, icon: BankIcon },
-    { href: "/admin/donations", label: "Donations", desc: "Gifts & checkouts", min: "admin" as AdminRole, icon: CardIcon, stat: `$${receivedTotal.toFixed(0)}` },
-    { href: "/admin/payments", label: "Payments", desc: "Methods shown on /donate", min: "admin" as AdminRole, icon: MobileIcon },
-    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin" as AdminRole, icon: InboxIcon, stat: String(enquiries.length) },
-    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" as AdminRole, icon: MailIcon },
-    { href: "/admin/settings", label: "Settings", desc: "Site configuration keys", min: "admin" as AdminRole, icon: GearIcon },
+    { href: "/admin/hero", label: "Hero", desc: "Homepage banner slider", permission: "hero.view" as Permission, icon: ImageIcon },
+    { href: "/admin/site", label: "Website", desc: "Identity, theme, navigation & pages", permission: "site.view" as Permission, icon: GearIcon },
+    { href: "/admin/posts", label: "Posts", desc: "News & events articles", permission: "posts.view" as Permission, icon: DocIcon, stat: String(posts) },
+    { href: "/admin/events", label: "Events", desc: "Upcoming & dated events", permission: "events.view" as Permission, icon: CalendarIcon, stat: eventsUpcoming },
+    { href: "/admin/programmes", label: "Programmes", desc: "Recurring services & schedule", permission: "programmes.view" as Permission, icon: ClockIcon },
+    { href: "/admin/media", label: "Media", desc: "Images & videos", permission: "media.view" as Permission, icon: ImageIcon, stat: mediaCount },
+    { href: "/admin/sermons", label: "Sermons", desc: "Teachings in the portal", permission: "sermons.view" as Permission, icon: MicIcon, stat: sermons },
+    { href: "/admin/announcements", label: "Notices", desc: "Member announcements", permission: "announcements.view" as Permission, icon: BellIcon },
+    { href: "/admin/leaders", label: "Leaders", desc: "Leadership profiles", permission: "leaders.manage" as Permission, icon: StarIcon },
+    { href: "/admin/devotions", label: "Devotions", desc: "Daily devotion posts", permission: "devotions.view" as Permission, icon: BibleIcon },
+    { href: "/admin/power-hours", label: "Power Hour", desc: "Monday sessions & media", permission: "power_hours.view" as Permission, icon: BoltIcon },
+    { href: "/admin/school", label: "School", desc: "GSOM — applications & students", permission: "school.view" as Permission, icon: CapIcon },
+    { href: "/admin/healing", label: "Healing", desc: "Prayer requests & points", permission: "healing.view" as Permission, icon: HeartIcon },
+    { href: "/admin/members", label: "Members", desc: "Accounts & roles", permission: "members.view" as Permission, icon: UsersIcon, stat: members },
+    { href: "/admin/users", label: "Users", desc: "Accounts, roles & access control", permission: "users.view" as Permission, icon: ShieldIcon },
+    { href: "/admin/audit", label: "Audit", desc: "Sensitive administration history", permission: "users.audit.view" as Permission, icon: DocIcon },
+    { href: "/admin/giving", label: "Giving", desc: "Member giving records", permission: "giving.view" as Permission, icon: BankIcon },
+    { href: "/admin/donations", label: "Donations", desc: "Gifts & checkouts", permission: "donations.view" as Permission, icon: CardIcon, stat: `$${receivedTotal.toFixed(0)}` },
+    { href: "/admin/payments", label: "Payments", desc: "Methods shown on /donate", permission: "payments.view" as Permission, icon: MobileIcon },
+    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", permission: "enquiries.view" as Permission, icon: InboxIcon, stat: String(enquiries.length) },
+    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", permission: "mail.view" as Permission, icon: MailIcon },
+    { href: "/admin/settings", label: "Settings", desc: "Site configuration keys", permission: "site.view" as Permission, icon: GearIcon },
   ];
-  const visible = cards.filter((c) => roleAtLeast(role, c.min));
+  const visible = cards.filter((c) => can(c.permission));
 
   const highlights = [
     {
       icon: CalendarIcon,
       label: "Next event",
       href: "/admin/events?f=upcoming",
+      permission: "events.view" as Permission,
       title: nextEvents[0]?.title ?? "No upcoming events",
       sub: nextEvents[0]
         ? `${nextEvents[0].event_date}${nextEvents[0].location ? ` · ${nextEvents[0].location}` : ""}`
@@ -459,6 +464,7 @@ async function Stats({ role }: { role: AdminRole }) {
       icon: BibleIcon,
       label: "Latest devotion",
       href: "/admin/devotions",
+      permission: "devotions.view" as Permission,
       title: devotions[0]?.title ?? "None published yet",
       sub: devotions[0] ? `for ${devotions[0].devotion_date}` : "Write the next one",
     },
@@ -466,14 +472,15 @@ async function Stats({ role }: { role: AdminRole }) {
       icon: BoltIcon,
       label: "Latest Power Hour",
       href: "/admin/power-hours",
+      permission: "power_hours.view" as Permission,
       title: powerHours[0]?.title ?? "None published yet",
       sub: powerHours[0] ? `session ${powerHours[0].session_date}` : "Post a session",
     },
-  ];
+  ].filter((highlight) => can(highlight.permission));
 
   return (
     <>
-      <Hero role={role} />
+      <Hero role={role} permissions={permissions} />
 
       {/* Stat cards */}
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -570,7 +577,7 @@ async function Stats({ role }: { role: AdminRole }) {
       </div>
 
       {/* Charts + activity (admin) */}
-      {isAdmin && (
+      {canSeeDonations && (
         <div className="mt-6 grid gap-5 lg:grid-cols-5">
           <div className="card p-6 lg:col-span-3">
             <div className="flex items-center justify-between">
@@ -597,7 +604,7 @@ async function Stats({ role }: { role: AdminRole }) {
         </div>
       )}
 
-      {isAdmin && (
+      {activity.length > 0 && (
         <div className="card mt-6 p-6">
           <h2 className="font-display text-lg font-bold text-navy-950">Recent activity</h2>
           {activity.length === 0 ? (
@@ -636,17 +643,18 @@ async function Stats({ role }: { role: AdminRole }) {
   );
 }
 
-async function LocalStats({ role }: { role: AdminRole }) {
-  const enquiries = await getEnquiries();
+async function LocalStats({ role, permissions }: { role: AdminRole; permissions: Permission[] }) {
+  const can = (permission: Permission) => role === "super_admin" || permissions.includes(permission);
+  const enquiries = can("enquiries.view") ? await getEnquiries() : [];
   const cards: Card[] = [
-    { href: "/admin/posts", label: "Posts", desc: "News & events articles", min: "editor" as AdminRole, icon: DocIcon, stat: String(getPosts(true).length) },
-    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", min: "admin" as AdminRole, icon: InboxIcon, stat: String(enquiries.length) },
-    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", min: "admin" as AdminRole, icon: MailIcon },
+    { href: "/admin/posts", label: "Posts", desc: "News & events articles", permission: "posts.view" as Permission, icon: DocIcon, stat: String(getPosts(true).length) },
+    { href: "/admin/enquiries", label: "Enquiries", desc: "Contact-form messages", permission: "enquiries.view" as Permission, icon: InboxIcon, stat: String(enquiries.length) },
+    { href: "/admin/mail", label: "Mail", desc: smtpConfigured() ? "In-app mailbox" : "Set SMTP/IMAP env vars", permission: "mail.view" as Permission, icon: MailIcon },
   ];
-  const visible = cards.filter((c) => (roleAtLeast(role, "admin") ? true : c.min === "editor"));
+  const visible = cards.filter((c) => can(c.permission));
   return (
     <>
-      <Hero role={role} />
+      <Hero role={role} permissions={permissions} />
       <div className="mt-6">
         <SupabaseNotice />
       </div>

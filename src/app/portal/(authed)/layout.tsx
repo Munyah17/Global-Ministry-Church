@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { PortalNav, type PortalRole } from "@/components/portal-nav";
 import { mustChangePassword } from "@/lib/password-change";
-import { createServerSupabase, supabaseConfigured } from "@/lib/supabase";
+import { adminRoleFromProfile, permissionsForUser } from "@/lib/auth";
+import { roleBasePermissions } from "@/lib/rbac";
+import { createServerSupabase, createServiceSupabase, serviceConfigured, supabaseConfigured } from "@/lib/supabase";
 
 export default async function PortalAuthedLayout({
   children,
@@ -37,16 +39,17 @@ export default async function PortalAuthedLayout({
     .eq("id", user.id)
     .single();
 
-  const portalRole: PortalRole =
-    profile?.role === "super_admin" || profile?.role === "admin" || profile?.role === "editor"
-      ? profile.role
-      : profile?.is_admin
-        ? "admin"
-        : "member";
+  const staffRole = adminRoleFromProfile(profile);
+  const portalRole: PortalRole = staffRole ?? "member";
+  const permissions = staffRole
+    ? serviceConfigured()
+      ? await permissionsForUser(createServiceSupabase(), staffRole, user.id)
+      : roleBasePermissions(staffRole)
+    : [];
 
   return (
     <div className="bg-navy-50/60 lg:flex">
-      <PortalNav name={profile?.full_name || user.email || "Member"} role={portalRole} />
+      <PortalNav name={profile?.full_name || user.email || "Member"} role={portalRole} permissions={permissions} />
       {children}
     </div>
   );

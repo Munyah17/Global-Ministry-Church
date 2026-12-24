@@ -204,10 +204,17 @@ export async function setUserSuspended(formData: FormData) {
     ban_duration: suspend ? "876000h" : "none",
   });
   if (error) redirect(usersUrl("err", error.message, id));
-  await sb.from("profiles").update({
-    account_status: suspend ? "suspended" : "active",
-    updated_at: new Date().toISOString(),
-  }).eq("id", id);
+  try {
+    await must(
+      sb.from("profiles").update({
+        account_status: suspend ? "suspended" : "active",
+        updated_at: new Date().toISOString(),
+      }).eq("id", id),
+      suspend ? "suspend user profile" : "activate user profile"
+    );
+  } catch (profileError) {
+    redirect(usersUrl("err", profileError instanceof Error ? profileError.message : "Could not update account status.", id));
+  }
 
   await logAdminAction({
     action: suspend ? "suspend_user" : "activate_user",
