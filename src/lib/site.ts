@@ -126,11 +126,6 @@ export const site = {
       photo: "/leaders/wog-laura-rwodzi.jpg",
     },
     { role: "Administrator", name: "Teacher Jabulani", contact: "+27 62 811 2051" },
-    {
-      role: "Moderator — Media & Communication",
-      name: "WOG Chiedza",
-      contact: "+44 7921 393079",
-    },
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
   peoplePhotos: {
@@ -148,7 +143,7 @@ export const site = {
     "Teacher Rose": "/leaders/teacher-rose.jpg",
   } as Record<string, string>,
   departments: [
-    { name: "Media & Communication", head: "Teacher Rose", deputy: "MOG Matthew" },
+    { name: "Media & Communication", head: "Teacher Rose", deputy: "MOG Matthew & WOG Chiedza" },
     { name: "Healing & Deliverance", head: "Pastor Xoli", deputy: "Pastor Angela Mukuna" },
     {
       name: "Education / GSOM",
