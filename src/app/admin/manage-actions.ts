@@ -299,22 +299,26 @@ export async function updateEnquiry(formData: FormData) {
 }
 
 // ---------- in-app mail (admin) ----------
-export async function sendMailAction(formData: FormData) {
+export async function sendMailAction(formData: FormData): Promise<{ ok: boolean; error?: string }> {
   const role = await adminRole();
-  if (!roleAtLeast(role, "admin")) throw new Error("Unauthorised");
-  if (!smtpConfigured()) throw new Error("SMTP not configured");
+  if (!roleAtLeast(role, "admin")) return { ok: false, error: "You don't have permission to send mail." };
+  if (!smtpConfigured()) return { ok: false, error: "SMTP is not configured yet." };
   const to = str(formData, "to");
   const subject = str(formData, "subject");
   const text = str(formData, "body");
-  if (!to || !subject || !text) return;
+  if (!to || !subject || !text) return { ok: false, error: "Fill in the recipient, subject and message." };
   const esc = (s: string) =>
     s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  await sendMail({
-    to,
-    subject,
-    text,
-    html: `<p style="white-space:pre-wrap">${esc(text)}</p>`,
-  });
+  try {
+    await sendMail({
+      to,
+      subject,
+      text,
+      html: `<p style="white-space:pre-wrap">${esc(text)}</p>`,
+    });
+  } catch {
+    return { ok: false, error: "The email could not be sent. Check the recipient and try again." };
+  }
   await logAdminAction({
     action: "send",
     entity: "mail",
@@ -322,6 +326,7 @@ export async function sendMailAction(formData: FormData) {
     metadata: { to },
   });
   revalidatePath("/admin/mail");
+  return { ok: true };
 }
 
 // ---------- leaders (super admin only — public-facing team roster) ----------

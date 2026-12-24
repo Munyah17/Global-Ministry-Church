@@ -1,14 +1,11 @@
 import Link from "next/link";
-import { sendMailAction } from "@/app/admin/manage-actions";
+import { ComposeMailForm } from "@/components/admin/compose-mail-form";
 import { AdminGuard } from "@/components/admin/guard";
 import { AdminNav } from "@/components/admin/admin-nav";
 import { FilterPills } from "@/components/admin/filter-pills";
 import { formatDate } from "@/components/post-card";
 import { adminRole } from "@/lib/auth";
 import { imapConfigured, listMailbox, mailboxAddress, smtpConfigured, type InboxMessage } from "@/lib/mail";
-
-const inputCls =
-  "w-full rounded-xl border border-navy-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/30";
 
 export default async function AdminMailPage({
   searchParams,
@@ -46,20 +43,7 @@ async function MailManager({ box, filter }: { box: string; filter: string }) {
 
   return (
     <div className="mt-8 grid gap-6 lg:grid-cols-[380px_1fr]">
-      <form action={sendMailAction} id="compose" className="card h-fit space-y-4 p-6 scroll-mt-28">
-        <h2 className="font-display text-xl font-bold text-navy-950">Compose</h2>
-        {!smtpConfigured() && (
-          <p className="rounded-xl border border-gold-500/50 bg-gold-100/60 px-4 py-3 text-sm text-navy-800">
-            Set <code>SMTP_HOST/PORT/USER/PASS</code> to send mail from this app.
-          </p>
-        )}
-        <input name="to" type="email" required placeholder="To" className={inputCls} />
-        <input name="subject" required placeholder="Subject" className={inputCls} />
-        <textarea name="body" rows={8} required placeholder="Message…" className={inputCls} />
-        <button type="submit" disabled={!smtpConfigured()} className="btn-primary w-full">
-          Send
-        </button>
-      </form>
+      <ComposeMailForm smtpEnabled={smtpConfigured()} />
 
       <div className="card overflow-x-auto">
         <div className="border-b border-navy-100 bg-navy-50/60 px-5 py-3.5">
