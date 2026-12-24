@@ -46,16 +46,16 @@ function Portrait({
 function PersonRow({ name }: { name: string }) {
   const photo = site.peoplePhotos[name] ?? peoplePhotoSrc(name);
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-3">
       {photo ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={photo}
           alt={name}
-          className="h-9 w-9 shrink-0 rounded-full object-cover object-top ring-1 ring-gold-200"
+          className="size-14 shrink-0 rounded-full object-cover object-top ring-2 ring-gold-200"
         />
       ) : (
-        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-navy-100 text-[0.6rem] font-bold text-navy-700">
+        <span className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-navy-100 text-xs font-bold text-navy-700">
           {name
             .split(" ")
             .filter((w) => w[0] === w[0]?.toUpperCase())
@@ -118,11 +118,11 @@ export default function DepartmentsPage() {
             Each department is led by a head, supported by deputies — together keeping every part
             of the ministry covered.
           </p>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {site.departments.map((d) => (
-              <div key={d.name} className="card p-5">
-                <h3 className="font-semibold text-navy-950">{d.name}</h3>
-                <dl className="mt-3 space-y-3 text-sm">
+              <div key={d.name} className="card p-6 sm:p-7">
+                <h3 className="font-display text-lg font-bold text-navy-950">{d.name}</h3>
+                <dl className="mt-4 space-y-4 text-base">
                   {(
                     [
                       ["Head", d.head, "text-gold-600"],
@@ -133,11 +133,11 @@ export default function DepartmentsPage() {
                     .map(([label, names, labelClass]) => (
                       <div key={label} className="flex items-start gap-2">
                         <dt
-                          className={`w-14 shrink-0 pt-1.5 text-[0.65rem] font-bold uppercase tracking-widest ${labelClass}`}
+                          className={`w-16 shrink-0 pt-2 text-[0.7rem] font-bold uppercase tracking-widest ${labelClass}`}
                         >
                           {label}
                         </dt>
-                        <dd className="space-y-2 text-navy-800">
+                        <dd className="space-y-3 text-navy-800">
                           {names!.split(" & ").map((n) => (
                             <PersonRow key={n.trim()} name={n.trim()} />
                           ))}
