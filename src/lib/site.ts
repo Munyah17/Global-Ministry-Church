@@ -94,17 +94,10 @@ export const site = {
       contact: "+1 (469) 358-5466",
     },
     {
-      role: "Council of Elders HOD",
+      role: "Head of Council of Elders",
       name: "Elder Phionah",
       photo: "/leaders/elder-phionah.jpg",
       contact: "+27 83 337 6101",
-    },
-    { role: "Secretary General", name: "WOG Laura Rwodzi", contact: "+263 77 959 6011" },
-    { role: "Administrator", name: "Teacher Jabulani", contact: "+27 62 811 2051" },
-    {
-      role: "Moderator — Media & Communication",
-      name: "WOG Chiedza",
-      contact: "+44 7921 393079",
     },
     {
       role: "Council of Elders",
@@ -125,6 +118,13 @@ export const site = {
       role: "Council of Elders",
       name: "Elder George Mbewe",
       photo: "/leaders/elder-george-mbewe.jpg",
+    },
+    { role: "Secretary General", name: "WOG Laura Rwodzi", contact: "+263 77 959 6011" },
+    { role: "Administrator", name: "Teacher Jabulani", contact: "+27 62 811 2051" },
+    {
+      role: "Moderator — Media & Communication",
+      name: "WOG Chiedza",
+      contact: "+44 7921 393079",
     },
   ],
   // Photos for leaders/department heads & deputies, keyed by name.
