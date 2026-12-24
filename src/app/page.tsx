@@ -134,6 +134,11 @@ export default async function Home() {
               </div>
             ))}
           </div>
+          <div className="mt-10 text-center">
+            <Link href="/statement-of-faith" className="btn-outline">
+              Read our full Statement of Faith <ArrowRightIcon className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
 

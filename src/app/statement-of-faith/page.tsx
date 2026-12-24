@@ -125,6 +125,42 @@ const CONFESSION = [
   "We believe He is coming again, and we keep the watch until He comes.",
 ];
 
+function articleSlug(title: string) {
+  return title
+    .toLowerCase()
+    .replace(/[’']/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+const ARTICLE_LINKS = ARTICLES.map((article, index) => ({
+  id: articleSlug(article.title),
+  number: String(index + 1).padStart(2, "0"),
+  title: article.title,
+}));
+
+function ArticleLinks() {
+  return (
+    <ol className="mt-4 space-y-1">
+      {ARTICLE_LINKS.map((article) => (
+        <li key={article.id}>
+          <a
+            href={`#${article.id}`}
+            className="group flex items-start gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-gold-100/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+          >
+            <span className="mt-0.5 w-6 shrink-0 text-[0.65rem] font-bold text-gold-600">
+              {article.number}
+            </span>
+            <span className="text-sm leading-snug text-navy-800 group-hover:text-navy-950">
+              {article.title}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function StatementOfFaithPage() {
   return (
     <>
@@ -139,35 +175,79 @@ export default function StatementOfFaithPage() {
           <p className="text-xs font-bold uppercase tracking-[0.28em] text-gold-600">
             Dec 23, 2026
           </p>
-          <p className="mt-5 text-lg leading-relaxed text-navy-800/90">{PREAMBLE}</p>
+          <p className="mt-5 text-lg leading-relaxed text-navy-800/90 sm:text-xl sm:leading-relaxed">
+            {PREAMBLE}
+          </p>
         </div>
 
-        <div className="mx-auto mt-14 max-w-4xl">
-          <p className="eyebrow">What we believe</p>
-          <div className="mt-7 space-y-5">
-            {ARTICLES.map((article, index) => (
-              <article key={article.title} className="card p-6 sm:p-8">
-                <div className="flex flex-col gap-5 sm:flex-row">
-                  <span className="font-display shrink-0 text-2xl font-bold text-gold-600">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0">
-                    <h2 className="font-display text-2xl font-bold text-navy-950">
-                      {article.title}
-                    </h2>
-                    <p className="mt-3 leading-relaxed text-navy-800/90">{article.body}</p>
-                    <div className="mt-5 rounded-2xl border-l-4 border-gold-500 bg-gold-100/60 px-5 py-4">
-                      <p className="font-display text-base font-semibold italic leading-relaxed text-navy-950">
-                        {article.verse}
-                      </p>
-                      <p className="mt-2 text-xs font-semibold uppercase tracking-[0.18em] text-navy-700/70">
-                        See also {article.references}
-                      </p>
+        <details className="card mx-auto mt-12 max-w-4xl p-5 lg:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-bold uppercase tracking-[0.18em] text-navy-950 [&::-webkit-details-marker]:hidden">
+            <span>Statement contents · {ARTICLES.length} articles</span>
+            <span aria-hidden className="font-display text-xl leading-none text-gold-600">
+              +
+            </span>
+          </summary>
+          <ArticleLinks />
+        </details>
+
+        <div className="mx-auto mt-14 grid max-w-6xl gap-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
+          <aside className="hidden lg:block">
+            <nav
+              aria-label="Statement of Faith contents"
+              className="card sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto p-5"
+            >
+              <p className="eyebrow">Contents</p>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-[0.18em] text-navy-700/65">
+                {ARTICLES.length} articles of faith
+              </p>
+              <ArticleLinks />
+            </nav>
+          </aside>
+
+          <div className="min-w-0 max-w-4xl">
+            <div className="mb-7">
+              <p className="eyebrow">What we believe</p>
+              <h2 className="font-display mt-3 text-3xl font-bold text-navy-950 sm:text-4xl">
+                Seventeen articles of faith.
+              </h2>
+            </div>
+            <div className="space-y-5">
+              {ARTICLES.map((article, index) => {
+                const id = articleSlug(article.title);
+                return (
+                  <article key={article.title} id={id} className="card scroll-mt-28 p-6 sm:p-8">
+                    <div className="flex flex-col gap-5 sm:flex-row">
+                      <span className="font-display shrink-0 text-2xl font-bold text-gold-600">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-3">
+                          <h2 className="font-display text-2xl font-bold text-navy-950">
+                            {article.title}
+                          </h2>
+                          <a
+                            href={`#${id}`}
+                            aria-label={`Link to ${article.title}`}
+                            className="ml-auto rounded-full px-2 py-1 text-sm font-bold text-navy-400 transition-colors hover:bg-gold-100 hover:text-gold-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500"
+                          >
+                            #
+                          </a>
+                        </div>
+                        <p className="mt-3 leading-relaxed text-navy-800/90">{article.body}</p>
+                        <div className="mt-5 rounded-2xl border-l-4 border-gold-500 bg-gold-100/60 px-5 py-4">
+                          <p className="font-display text-base font-semibold italic leading-relaxed text-navy-950">
+                            {article.verse}
+                          </p>
+                          <p className="mt-2 text-xs font-semibold uppercase tracking-[0.18em] text-navy-700/70">
+                            See also {article.references}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </article>
-            ))}
+                  </article>
+                );
+              })}
+            </div>
           </div>
         </div>
       </section>
