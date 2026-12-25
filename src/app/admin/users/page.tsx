@@ -148,7 +148,7 @@ export default async function AdminUsersPage({
   const params = await searchParams;
   const role = (await adminRole()) ?? "admin";
   return (
-    <AdminGuard min="super_admin">
+    <AdminGuard permission="users.view">
       <AdminNav role={role} />
       <div className="container-site py-10">
         <div className="max-w-3xl">
